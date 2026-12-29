@@ -163,7 +163,9 @@ def compose(
     provider_type="openai_compat",
 ):
     if isolated:
-        turn_chain, state_chain, memory = [], [], BranchMemoryBundle()
+        turn_chain, state_chain = [], []
+    if not turn_chain:
+        memory = BranchMemoryBundle()
     rows = resolve(worldbook_entries, overlay)
     policy = getattr(card, "memory_policy", None) or "hybrid_augment"
     keep = {"native_card_first": 2, "xingmeng_native": 0}.get(policy, 1)

@@ -203,3 +203,83 @@ async def test_model_only_never_calls_legacy_recognizer(client, monkeypatch):
         )
         assert "turn_started" in r.text
     assert "松灯428" in str(seen[1]) and "松灯428" not in str(seen[2])
+
+
+@pytest.mark.asyncio
+async def test_trial_cg_guard(client, db_session, monkeypatch):
+    h, url, _ = await start(client, monkeypatch, "cgtrial")
+    turn = await db_session.scalar(select(StoryTurn))
+    path = url + "/turns/" + str(turn.id) + "/freeze-cg"
+    for headers in (h, {**h, "X-XM-Core": "2"}):
+        if headers != h:
+            monkeypatch.setattr(get_settings(), "core_v2_trials", False)
+        res = await client.post(path, headers=headers, json={"execute_inline": False})
+        assert res.status_code == 409, res.text
+
+
+@pytest.mark.asyncio
+async def test_hidden_input_does_not_return_during_rewrite(client, db_session, monkeypatch):
+    h, url, _ = await start(client, monkeypatch, "hiddenrewrite")
+    adapter = provider_registry.get("mock")
+    original = adapter.stream_chat
+    seen = []
+
+    async def record(cfg, messages, **kwargs):
+        seen.append(messages)
+        async for ev in original(cfg, messages, **kwargs):
+            yield ev
+
+    monkeypatch.setattr(adapter, "stream_chat", record)
+    await client.post(
+        url + "/chat/stream",
+        headers=h,
+        json=dict(core_protocol=2, content="隐藏旧楼", card_context="隐藏设定"),
+    )
+    prev = await db_session.scalar(select(StoryTurn).where(StoryTurn.role == "user"))
+    turn = await db_session.scalar(select(StoryTurn).where(StoryTurn.role == "assistant"))
+    prev.inspector_json = {**prev.inspector_json, "st": {"is_hidden": True}}
+    await db_session.commit()
+    await client.post(
+        url + "/turns/" + str(turn.id) + "/rewrite/stream", headers=h, json={"core_protocol": 2}
+    )
+    assert len(seen) == 2 and "隐藏" not in str(seen[-1])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("inline", [True, False])
+async def test_explicit_prop_scope(client, db_session, monkeypatch, inline):
+    from app.db.models import MemoryFact
+
+    h, url, _ = await start(client, monkeypatch, "proptrial" + str(inline))
+    turn = await db_session.scalar(select(StoryTurn))
+    facts = [
+        MemoryFact(
+            session_id=turn.session_id,
+            branch_id=turn.branch_id,
+            source_turn_id=turn.id,
+            fact_type="secret",
+            text="信物" + src,
+            entities=["key"],
+            knowers=["player"],
+            source=src,
+        )
+        for src in ["theater_prop", "extracted"]
+    ]
+    db_session.add_all(facts)
+    await db_session.commit()
+    args = dict(prop_key="key", target_character="阿雪")
+    if inline:
+        r = await client.post(
+            url + "/chat/stream",
+            headers=h,
+            json=dict(core_protocol=2, content="出示", stage_action=dict(type="reveal_prop", **args)),
+        )
+    else:
+        r = await client.post(
+            url + "/stage-action",
+            headers={**h, "X-XM-Core": "2"},
+            json=dict(action_type="reveal_prop", **args),
+        )
+    assert r.status_code == 200, r.text
+    assert facts[0].knowers == ["player", "阿雪"]
+    assert facts[1].knowers == ["player"]

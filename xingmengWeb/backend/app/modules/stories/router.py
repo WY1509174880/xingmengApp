@@ -38,6 +38,7 @@ from app.db.models import (
 from app.modules.ai.composer import compose_prompt
 from app.modules.ai.core_v2.context import compose as compose_v2
 from app.modules.ai.core_v2.history import parse_output
+from app.modules.ai.core_v2.protocol import generation_version, is_trial, require_write_access
 from app.modules.stories.inline import KEY as INLINE_KEY, new_flow, snapshot
 from app.modules.stories.st_state import snapshots, patch_warning
 from app.modules.stories import st_operations, st_private
@@ -151,16 +152,14 @@ class WorldOverlay(BaseModel):
         return data
 
 
-def _trial(sess):
-    return (sess.opening_payload_json or {}).get("_xm_core_v2") == str(sess.id)
-
-
-def _generation_version(sess, request):
-    trial = _trial(sess)
-    protocol = request.core_protocol if request else 1
-    if protocol != (2 if trial else 1) or (trial and not get_settings().core_v2_trials):
-        raise AppError("CORE_PROTOCOL", "试演已关闭或版本不一致，请刷新或打开原存档", 409)
-    return trial
+def _reveal_explicit_prop(fact, key, target):
+    # Only an explicit UI action changes a prop's metadata. Never infer a recipient from text.
+    if fact.source != "theater_prop" or key not in (fact.entities or []):
+        return False
+    if not isinstance(target, str) or not target.strip() or target.strip() in (fact.knowers or []):
+        return False
+    fact.knowers = [*(fact.knowers or []), target.strip()]
+    return True
 
 
 def _order_mods(mods, enabled_ids):
@@ -437,8 +436,7 @@ async def _protect_trial_write(request: Request, session_id: uuid.UUID,
                                db: AsyncSession = Depends(get_db)):
     # Chat and rewrite negotiate via their body. Other mutations use the Web client header.
     sess = await _get_owned_session(db, session_id, user)
-    if _trial(sess) and (not get_settings().core_v2_trials or request.headers.get("X-XM-Core") != "2"):
-        raise AppError("CORE_PROTOCOL", "试演档当前只读，请确认版本与试演开关", 409)
+    require_write_access(sess, request)
 
 
 _trial_write = [Depends(_protect_trial_write)]
@@ -596,7 +594,7 @@ async def create_session(
         "title": sess.title,
         "view_mode": sess.view_mode,
         "active_branch_id": str(main_branch.id),
-        **({"core_v2_trial": True} if _trial(sess) else {}),
+        **({"core_v2_trial": True} if is_trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "cot_strategy": sess.cot_strategy,
     }
@@ -630,7 +628,7 @@ async def list_sessions(
                 "active_branch_id": str(s.active_branch_id) if s.active_branch_id else None,
                 "turn_count": branch_turns.get(s.active_branch_id, 0) if s.active_branch_id else 0,
                 "model_key": s.model_key,
-                **({"core_v2_trial": True} if _trial(s) else {}),
+                **({"core_v2_trial": True} if is_trial(s) else {}),
                 "preflight_level": s.preflight_level,
                 "is_archived": s.is_archived,
                 "total_stardust_spent": float(s.total_stardust_spent),
@@ -655,7 +653,7 @@ async def get_session(
         "view_mode": sess.view_mode,
         "active_branch_id": str(sess.active_branch_id) if sess.active_branch_id else None,
         "model_key": sess.model_key,
-        **({"core_v2_trial": True} if _trial(sess) else {}),
+        **({"core_v2_trial": True} if is_trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "cot_strategy": sess.cot_strategy,
         "cache_strategy": sess.cache_strategy,
@@ -683,7 +681,7 @@ async def patch_session(
         "title": sess.title,
         "view_mode": sess.view_mode,
         "model_key": sess.model_key,
-        **({"core_v2_trial": True} if _trial(sess) else {}),
+        **({"core_v2_trial": True} if is_trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "enabled_mod_ids": sess.enabled_mod_ids,
         "is_archived": sess.is_archived,
@@ -804,6 +802,9 @@ async def trigger_stage_action(
         ).all()
         target = body.target_character or "public"
         for f in facts:
+            if is_trial(sess):
+                updated_facts += int(_reveal_explicit_prop(f, body.prop_key, body.target_character))
+                continue
             if body.prop_key in (f.entities or []):
                 knowers = list(f.knowers or [])
                 if target not in knowers:
@@ -842,7 +843,7 @@ async def chat_stream(
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
     sess = await _get_owned_session(db, session_id, user)
-    trial = _generation_version(sess, body)
+    trial = generation_version(sess, body)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -874,7 +875,9 @@ async def chat_stream(
                 )
             ).all()
             for f in facts:
-                if prop_key in (f.entities or []) and card.title not in (f.knowers or []):
+                if trial:
+                    _reveal_explicit_prop(f, prop_key, body.stage_action.get("target_character"))
+                elif prop_key in (f.entities or []) and card.title not in (f.knowers or []):
                     f.knowers = [*(f.knowers or []), card.title, "public"]
 
     chain = await get_branch_turn_chain(db, sess.id, bid)
@@ -941,7 +944,7 @@ async def chat_stream(
     prompt_history = [] if body.isolated_generation else [t for t in chain if t.turn_index-1 not in body.hidden_messages and not (t.inspector_json or {}).get("st", {}).get("is_hidden")]
     if trial:
         active_mods = _order_mods(active_mods, sess.enabled_mod_ids)
-        if body.isolated_generation:
+        if not prompt_history:
             memory = BranchMemoryBundle()
     preset_instructions, custom_checks = _mod_instructions(active_mods)
     flow = new_flow(card, prompt_history)
@@ -1166,7 +1169,7 @@ async def rewrite_turn_stream(
 ) -> StreamingResponse:
     """In-place turn rewrite (NO Swipe): increments revision and invalidates derived L1-L3 memory."""
     sess = await _get_owned_session(db, session_id, user)
-    trial = _generation_version(sess, body)
+    trial = generation_version(sess, body)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -1193,7 +1196,14 @@ async def rewrite_turn_stream(
 
     chain = await get_branch_turn_chain(db, sess.id, turn.branch_id)
     prior_chain = [t for t in chain if t.turn_index < turn.turn_index]
-    user_input = prior_chain[-1].narrative_text if prior_chain and prior_chain[-1].role == "user" else "继续剧情"
+    has_input = bool(prior_chain and prior_chain[-1].role == "user")
+    options = (prior_chain[-1].inspector_json or {}) if has_input else {}
+    hidden_input = trial and has_input and (
+        options.get("st", {}).get("is_hidden") or prior_chain[-1].turn_index - 1 in options.get("hidden", [])
+    )
+    if hidden_input:
+        options = {k: options[k] for k in ("hidden", "isolated") if k in options}
+    user_input = prior_chain[-1].narrative_text if has_input and not hidden_input else "继续剧情"
     if body and body.instruction:
         safe_inst = await check_text_safety(db, body.instruction, field_name="重写要求")
         user_input = f"{user_input}\n（重写要求：{safe_inst}）"
@@ -1216,15 +1226,13 @@ async def rewrite_turn_stream(
         if str(w.id) not in disabled_wb
     ]
     active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
-    has_input = bool(prior_chain and prior_chain[-1].role == "user")
-    options = (prior_chain[-1].inspector_json or {}) if has_input else {}
     history = prior_chain[:-1] if has_input else prior_chain
     prompt_history = [] if options.get("isolated") else [
             t for t in history if t.turn_index-1 not in options.get("hidden", []) and not (t.inspector_json or {}).get("st", {}).get("is_hidden")
         ]
     if trial:
         active_mods = _order_mods(active_mods, sess.enabled_mod_ids)
-        if options.get('isolated'):
+        if not prompt_history:
             memory = BranchMemoryBundle()
     preset_instructions, custom_checks = _mod_instructions(active_mods)
     flow = new_flow(card, prompt_history)
@@ -1396,7 +1404,7 @@ async def patch_turn(
                 if flow.rejected:
                     raise AppError("INLINE_INVALID", "请检查消息对象、素材名称或状态算式，原文已保留", 422)
                 extras = flow.record(turn.revision + 1)
-        parsed = (parse_output if _trial(sess) else parse_turn_output)(content)
+        parsed = (parse_output if is_trial(sess) else parse_turn_output)(content)
         turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY)}, **extras}
         turn.raw_content = parsed.raw_content
         turn.narrative_text = parsed.narrative_text

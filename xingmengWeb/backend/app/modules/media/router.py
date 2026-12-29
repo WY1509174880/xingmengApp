@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -26,6 +26,7 @@ from app.db.models import (
     User,
     WalletLedger,
 )
+from app.modules.ai.core_v2.protocol import require_write_access
 from app.modules.auth.deps import get_current_user
 from app.modules.billing.service import capture_hold, credit_or_debit, hold_stardust, release_hold
 from app.modules.media.providers import dispatch_image_with_fallback
@@ -194,6 +195,7 @@ async def list_session_cg(session_id: uuid.UUID, user: User = Depends(get_curren
 
 @router.post("/sessions/{session_id}/turns/{turn_id}/freeze-cg", status_code=201)
 async def freeze_turn_cg(
+    request: Request,
     session_id: uuid.UUID,
     turn_id: uuid.UUID,
     body: FreezeCgReq,
@@ -205,6 +207,7 @@ async def freeze_turn_cg(
     sess = await db.get(StorySession, session_id)
     if sess is None or sess.user_id != user.id:
         raise not_found("会话不存在")
+    require_write_access(sess, request)
     turn = await db.get(StoryTurn, turn_id)
     if turn is None or turn.session_id != sess.id:
         raise not_found("回合不存在")

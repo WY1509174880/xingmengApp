@@ -91,7 +91,8 @@ def test_disclosures_stay_separate_and_do_not_invent_knowers():
         fact(2, "封签未拆", ["player", "阿青"]),
         fact(3, "集合地点改变", []),
     ]
-    x = build(q="请相互讲讲经过。", facts=facts)
+    assert not build(facts=facts).injected_ids
+    x = build([turn(1, "之前的事件")], q="请相互讲讲经过。", facts=facts)
     assert x.injected_ids == ["1", "2", "3"]
     assert "player、阿冬" in str(x.messages) and "player、阿青" in str(x.messages)
     assert "未标注" in str(x.messages)
