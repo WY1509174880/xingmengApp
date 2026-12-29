@@ -1,0 +1,229 @@
+"""Trial-only reading pipeline. The display renderer and persistence remain shared."""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+
+from app.config import get_settings
+from app.modules.ai import world_info as wi
+from app.modules.ai.composer import ComposedPrompt
+from app.modules.memory.parser import plain
+from app.modules.preflight.engine import STATIC_CHARTER_UNIVERSAL
+from app.modules.stories.st_state import initial,replay
+from app.shared.errors import AppError
+
+from .books import resolve
+from .history import project
+from .scope import prepare,recipient
+
+
+def _macros(state):
+    values = json.dumps(state, ensure_ascii=False)
+    macro = re.compile(r"\{\{\s*(?:getvar|(?:get|format)_(?:message_)?variable)::\s*([\w.·-]+)\s*\}\}",re.I)
+
+    def value(match):
+        parts = match[1].split(".")
+        if parts[0] == "stat_data":
+            parts.pop(0)
+        node = state
+        for name in parts:
+            if isinstance(node,dict) and name in node:
+                node = node[name]
+            elif isinstance(node,list) and name.isdecimal() and len(name)<8 and int(name)<len(node):
+                node = node[int(name)]
+            else:
+                return match[0]
+        return node if isinstance(node,str) else json.dumps(node,ensure_ascii=False)
+
+    def expand(text):
+        text = macro.sub(value, text)
+        return re.sub(r"<status_current_variables?>\s*<%[\s\S]*?</status_current_variables?\s*>",
+                      lambda _: "<status_current_variables>" + values + "</status_current_variables>",
+                      text, flags=re.I)
+
+
+    return values,expand
+
+
+def _world(rows,scan,query,limit,expand,character,player,count):
+    st=[r for r in rows if r.st_options]
+    budget=limit//4
+    if st:
+        requested=wi.number(st[0].st_options.get("token_budget"))
+        if requested>0:
+            budget=min(budget,requested)
+    chosen=wi.select(st,scan,query,budget,expand,character=character,player=player,count=count)
+    recent="\n".join([query,*[t.raw_content for t in scan[-2:]]])
+    matched=0
+    for r in rows:
+        if r.st_options:
+            continue
+        if not r.is_constant and not any(k and k in recent for k in r.keywords or []):
+            continue
+        matched+=int(not r.is_constant)
+        reason="constant" if r.is_constant else "key" if matched<=8 else "limit"
+        chosen.trace.append(dict(id=str(r.id),reason=reason,position=1))
+        if reason!="limit":
+            chosen.after.append(expand(wi.static_macros(f"{r.title}：{r.content}",character,player)))
+    return chosen
+
+
+def _provider(messages,kind):
+    merged=kind in ("gemini_native","anthropic_native")
+    systems=[m["content"] for m in messages if m["role"]=="system"]
+    sent=messages
+    if merged:
+        sent=[dict(role="system",content="\n\n".join(systems))]
+        sent+=[dict(role="model" if kind=="gemini_native" and m["role"]=="assistant" else m["role"],
+                    content=m["content"]) for m in messages if m["role"]!="system"]
+    def manifest(items):
+        return [dict(index=i,role=m["role"],chars=len(m["content"]),
+                     digest=hashlib.sha256(m["content"].encode()).hexdigest()[:16]) for i,m in enumerate(items)]
+    return dict(kind=kind,merged_system=merged,planned=manifest(messages),adapted=manifest(sent),
+                position_degraded=merged and len(systems)>1),sent
+
+
+def _memories(view,archive,recent,first,policy,limit):
+    m=view.memory
+    notes=[]
+    if archive:
+        notes.append("【作者记忆】\n"+archive)
+    summaries=[s for s in m.l4_summaries if s.level!="auto" or s.end_turn_index<first]
+    if limit:
+        notes.extend(s.summary_text for s in summaries[-4:] if s.summary_text not in archive)
+        notes.extend(t.one_liner for t in m.l3_threads[:12] if t.player_visible or t.status=="due")
+        notes.extend(f"{r.entity_a} ↔ {r.entity_b}：{r.stage}（{r.addressing}）{r.attitude_one_liner}" for r in m.relations[:8])
+    if policy=="xingmeng_native":
+        notes.extend(s.character_name+"："+json.dumps(s.slots_json,ensure_ascii=False) for s in m.l1_states)
+    visible=recent+"\n"+"\n".join(notes)
+    injected=[]
+    filtered=dict(view.filtered)
+    for f in m.l2_recalled_facts:
+        key=str(f.id)
+        if f.text in visible:
+            filtered[key]="already_in_context"
+        elif len(injected)>=limit:
+            filtered[key]="limit"
+        else:
+            audience="公开" if "public" in (f.knowers or []) else view.target
+            notes.append(f"[知情范围：{audience}] {f.text}")
+            injected.append(key)
+    return "\n".join(notes),injected,filtered
+
+
+def compose(*,card,worldbook_entries,memory,turn_chain,user_input,preflight_memo=None,
+            cache_strategy="cost_first",preset_instructions="",check_rules=None,card_context="",
+            context_window=65536,player_name="User",model_key="",inline_instructions="",
+            prompt_mods=None,prev_warnings=None,state_chain=None,view=None,isolated=False,
+            overlay=None,provider_type="openai_compat"):
+    view=view or prepare(turn_chain,user_input,memory,isolated=isolated)
+    rows=resolve(worldbook_entries,overlay)
+    policy=getattr(card,"memory_policy",None) or "hybrid_augment"
+    keep={"native_card_first":2,"xingmeng_native":0}.get(policy,1)
+    mods=getattr(card,"regex_mods",()) if prompt_mods is None else prompt_mods
+    clean=wi.prompt_filter(mods)
+    prompt=clean(user_input,1,0) or user_input
+    history,archive,scan=project(view,clean,keep)
+    state=initial(rows)
+    # Hidden ST turns can carry valid operations. Pair DMs before replaying hidden turns.
+    private=False
+    if not view.isolated:
+        for t in (turn_chain if state_chain is None else state_chain):
+            if t.role=="user":
+                private=bool(recipient(t.raw_content))
+            if not private and t.id not in view.private_ids:
+                replay(state,t)
+            if t.role!="user":
+                private=False
+    values,expand=_macros(state)
+    count=wi.counter(model_key)
+    scan_input="" if view.private_input else plain(prompt)
+    if view.released:
+        scan_input+="\n"+view.released
+    selected=_world(rows,scan,scan_input,context_window,expand,card.title,player_name,count)
+    used={t["id"] for t in selected.trace if t["reason"] not in {"limit","outlet","budget"}}
+    st=getattr(card,"st_prompt",None) or (getattr(card,"opening_schema_json",None) or {}).get("_st_prompt") or {}
+    if not isinstance(st,dict):
+        st={}
+    def render(s):
+        return expand(wi.static_macros(str(s),card.title,player_name))
+    depth=st.get("depth")
+    if isinstance(depth,dict) and depth.get("prompt"):
+        role=depth.get("role")
+        selected.depth.append((max(0,wi.number(depth.get("depth"),4)),
+                               role if role in ("system","user","assistant") else "system",render(depth["prompt"])))
+    prefix="\n\n".join(dict.fromkeys(filter(None,[STATIC_CHARTER_UNIVERSAL,render(preset_instructions),
+        *selected.before,render(card.system_prompt or ""),*selected.after])))
+    post=[st.get("post")]+[m.config_json.get("post") for m in mods
+          if m.mod_type=="preset" and isinstance(m.config_json,dict)]
+    after="\n".join(dict.fromkeys(render(x) for x in post if x))
+    dynamic=[]
+    if view.released:
+        dynamic.append("本轮只公开所指的值，不公开来源或其他收件人："+view.released)
+    if view.target:
+        dynamic.append(f"当前由{view.target}按亲历与获知内容回答。分别获知的人不知道彼此收信。")
+    if state and values not in prefix and all(values not in s for _,_,s in selected.depth):
+        dynamic.append("【分支变量】"+values)
+    if check_rules:
+        dynamic.extend(dict.fromkeys(check_rules))
+    if preflight_memo:
+        dynamic.append("【写作备忘，勿复述】"+json.dumps(preflight_memo,ensure_ascii=False))
+    if inline_instructions:
+        dynamic.append(inline_instructions)
+    instructions=expand("\n".join(dynamic))
+    if card_context:
+        prompt=f"【卡内资料】\n{card_context}\n【本轮输入】\n{prompt}"
+
+    window=history[-4*max(4,get_settings().memory_block_fold_k):]
+    limit=12
+    while True:
+        recent="\n".join(m["content"] for t,m in window)
+        first=window[0][0].turn_index if window else 0
+        notes,injected,filtered=_memories(view,archive,recent,first,policy,limit)
+        messages=[]
+        sections={}
+        def add(name,role,text):
+            if text:
+                messages.append(dict(role=role,content=text))
+                sections[name]=sections.get(name,0)+count(text)
+        add("static_prefix","system",prefix)
+        add("slow_memory","system",notes)
+        ordered=[m for t,m in window]
+        ids={id(m) for m in ordered}
+        tail=wi.insert_depth(ordered,dict(role="user",content=prompt),selected.depth)
+        def emit(m):
+            add("history_window" if id(m) in ids else "worldbook_depth",m["role"],m["content"])
+        cut=len(ordered)
+        while cut and id(ordered[cut-1]) not in ids:
+            cut-=1
+        for m in ordered[:cut]:
+            emit(m)
+        add("dynamic_memory","system",instructions)
+        for m in ordered[cut:]:
+            emit(m)
+        add("user_input","user",prompt)
+        for m in tail[1:]:
+            emit(m)
+        add("post_history","system",after)
+        layout,sent=_provider(messages,provider_type)
+        total=sum(count(m["content"])+count(m["role"])+4 for m in sent)+3
+        reserve=2048 if provider_type=="anthropic_native" else min(512,context_window//8)
+        if total+reserve<=context_window:
+            break
+        if len(window)>2:
+            window=window[2 if window[0][0].role=="user" else 1:]
+        elif limit:
+            limit=0
+        else:
+            raise AppError("PROMPT_SIZE",f"输入超过模型上限，请精简{max(sections,key=sections.get)}或选择更长上下文的模型",413)
+    trace=dict(provider=layout,isolated=view.isolated,released=bool(view.released),
+               model=model_key,window_ids=[[str(t.id),t.revision] for t,m in window],
+               mods=[str(getattr(m,"id","")) for m in mods],reduced=not limit or len(window)<len(history))
+    return ComposedPrompt(messages=messages,section_tokens=sections,total_tokens=total,
+        cache_prefix_tokens=sections["static_prefix"],memory_policy_applied=policy,
+        worldbook_trace=selected.trace,wi_timers=selected.timers,injected_ids=injected,
+        triggered_worldbook_titles=[r.title for r in rows if str(r.id) in used],
+        memory_trace=dict(core_v2=trace,masked_dm=view.masked,filtered=filtered,injected=injected,
+                          candidates=[*filtered,*injected],author_archive=bool(archive),window=len(window),
+                          state_keys=len(state)))

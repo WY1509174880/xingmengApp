@@ -277,6 +277,7 @@ async def retrieve_branch_memory(
     active_character: str | None = None,
     excluded_turn_ids: set | None = None,
     before_index: int | None = None,
+    unranked: bool = False,
 ) -> BranchMemoryBundle:
     """Retrieve branch-isolated L1-L4 memory respecting turn revisions and knowers[] boundaries."""
     turn_chain = await get_branch_turn_chain(db, session_id, branch_id)
@@ -327,7 +328,7 @@ async def retrieve_branch_memory(
             if valid_turn_revs[th.source_turn_id] != th.source_turn_revision:
                 continue
         # Auto-mark stale high-importance threads as due
-        if th.branch_id == branch_id and th.status == "open" and th.importance >= 4 and (current_turn_index - th.last_touched_turn_index) >= 8:
+        if not unranked and th.branch_id == branch_id and th.status == "open" and th.importance >= 4 and (current_turn_index - th.last_touched_turn_index) >= 8:
             th.status = "due"
         valid_threads.append(th)
         trig = th.trigger_json or {}
@@ -361,34 +362,38 @@ async def retrieve_branch_memory(
         valid_facts.append(fact)
     # Disclosure events belong to individual revisions. Project the union only
     # after branch/revision filtering, never write a child's audience to an ancestor.
-    valid_facts = _project_audiences(valid_facts)
-    if active_character:
-        names = [name for f in valid_facts for name in (f.knowers or [])]
-        names.extend(l1_by_char.keys())
-        active_character = addressed_character(query_text, names) or active_character
-    for fact in valid_facts:
-        knowers = fact.knowers or ["public"]
-        if "public" not in knowers and active_character and active_character not in knowers:
-            private_secrets.append(fact.text)
+    if unranked:
+        # V2 scopes by listener before ranking or combining any disclosures.
+        selected = valid_facts
+    else:
+        valid_facts = _project_audiences(valid_facts)
+        if active_character:
+            names = [name for f in valid_facts for name in (f.knowers or [])]
+            names.extend(l1_by_char.keys())
+            active_character = addressed_character(query_text, names) or active_character
+        for fact in valid_facts:
+            knowers = fact.knowers or ["public"]
+            if "public" not in knowers and active_character and active_character not in knowers:
+                private_secrets.append(fact.text)
 
-    # Mandatory high-importance facts + scored recall
-    if len(query_text.strip()) <= 6:
-        query_text += "\n" + "\n".join((t.narrative_text or "")[-160:] for t in turn_chain[-4:] if t.role=="assistant")
-    mandatory = sorted((f for f in valid_facts if f.importance >= 4),
-        key=lambda f: (_score_fact(f,query_text,current_turn_index,open_thread_entities),turn_order.get(f.source_turn_id,-1)),reverse=True)
-    others = [f for f in valid_facts if f.importance < 4]
-    others.sort(
-        key=lambda f: _score_fact(f, query_text, current_turn_index, open_thread_entities),
-        reverse=True,
-    )
-    selected: list[MemoryFact] = []
-    seen_ids: set[uuid.UUID] = set()
-    for f in mandatory + others:
-        if f.id not in seen_ids:
-            seen_ids.add(f.id)
-            selected.append(f)
-        if len(selected) >= max_facts:
-            break
+        # Mandatory high-importance facts + scored recall
+        if len(query_text.strip()) <= 6:
+            query_text += "\n" + "\n".join((t.narrative_text or "")[-160:] for t in turn_chain[-4:] if t.role=="assistant")
+        mandatory = sorted((f for f in valid_facts if f.importance >= 4),
+            key=lambda f: (_score_fact(f,query_text,current_turn_index,open_thread_entities),turn_order.get(f.source_turn_id,-1)),reverse=True)
+        others = [f for f in valid_facts if f.importance < 4]
+        others.sort(
+            key=lambda f: _score_fact(f, query_text, current_turn_index, open_thread_entities),
+            reverse=True,
+        )
+        selected: list[MemoryFact] = []
+        seen_ids: set[uuid.UUID] = set()
+        for f in mandatory + others:
+            if f.id not in seen_ids:
+                seen_ids.add(f.id)
+                selected.append(f)
+            if len(selected) >= max_facts:
+                break
 
     # L4 summaries & relations
     summaries = (

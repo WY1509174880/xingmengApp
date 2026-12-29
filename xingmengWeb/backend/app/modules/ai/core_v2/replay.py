@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 
 from app.modules.ai.composer import compose_prompt
+from .context import compose
 from app.modules.memory.engine import BranchMemoryBundle
 from app.modules.memory.parser import parse_turn_output
 
@@ -46,10 +47,16 @@ def manifest(result):
 def compare(**inputs):
     """Only replay frozen, already selected data. Never fetch ORM relationships."""
     original=fingerprint(inputs)
-    v1=manifest(compose_prompt(**inputs))
+    extra={"overlay","provider_type","isolated"}
+    control={k:v for k,v in inputs.items() if k not in extra}
+    if inputs.get("isolated"):
+        control.update(turn_chain=[],state_chain=[])
+    v1=manifest(compose_prompt(**control))
+    v2=manifest(compose(**inputs))
     if fingerprint(inputs)!=original:
         raise RuntimeError("control mutated the fixture")
-    return {"input_hash":original,"v1":v1}
+    differences={key:"review" for key in v1 if v1[key]!=v2[key]}
+    return {"input_hash":original,"v1":v1,"v2":v2,"differences":differences}
 
 
 def fixture(record):
