@@ -25,7 +25,7 @@ export function copyOpening(from:string,to:string) {
     if(entries.length)window[area].setItem(prefix(to),JSON.stringify(entries))
   }
 }
-export function cardContext(scope:string, extra='') {
+export function cardContext(scope:string, extra='', rows?:{id:string}[]) {
   const data=new Map(readCard(scope))
   const entries=JSON.parse(data.get('xm:entries')||'[]')
   const injects=JSON.parse(data.get('xm:injects')||'{}')
@@ -37,6 +37,22 @@ export function cardContext(scope:string, extra='') {
   for(const [id,patch] of Object.entries(changes))book.set(Number(id),{...book.get(Number(id)),...patch as object})
   const overlays=Array.from(book).filter(([id])=>!deleted.has(id)).map(([,v])=>v)
   const hidden=JSON.parse(data.get('xm:hidden')||'[]')
+  if(rows){
+    // ReplyFrame exposes zero-based indexes, while server overlays use worldbook row IDs.
+    const edits: Record<string,object>={}
+    const removed:string[]=[]
+    rows.forEach((row,i)=>{
+      if(!row.id)return
+      if(deleted.has(i)||deleted.has(String(i)))removed.push(row.id)
+      else if(changes[i])edits[row.id]=changes[i]
+    })
+    return {
+      core_protocol:2,
+      world_overlay:{changes:edits,deleted:removed,entries:overlays.filter(e=>e?.uid!=null&&!deleted.has(String(e.uid)))},
+      card_context:context.join('\n'),
+      hidden_messages:Array.isArray(hidden)?hidden.filter(Number.isInteger):[]
+    }
+  }
   return {
     card_context:[...context,Array.isArray(entries)?overlays.filter(e=>!e?.disable && e?.enabled!==false && typeof e?.content==='string')
       .map(e=>String(e.name||'')+'：'+e.content).join('\n'):''].filter(Boolean).join('\n'),

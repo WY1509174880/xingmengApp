@@ -89,7 +89,7 @@ async function sendStageLine(text: string) {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: clean },
+      { branch_id: session.value.active_branch_id, content: clean, ...(session.value.core_v2_trial ? {core_protocol:2} : {}) },
       {
         text_delta: onChunk,
         delta: onChunk,

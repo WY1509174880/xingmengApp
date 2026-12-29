@@ -49,6 +49,7 @@ export async function apiFetch<T = any>(path: string, opts: RequestInit & { _ret
   const token = getToken()
   const headers: Record<string, string> = { ...(opts.headers as Record<string, string> || {}) }
   if (token) headers['Authorization'] = `Bearer ${token}`
+  if (path.startsWith('/api/v1/sessions/') && opts.method && opts.method !== 'GET') headers['X-XM-Core']='2'
 
   const res = await fetch(`${API_BASE}${path}`, { ...opts, headers })
 
@@ -198,7 +199,7 @@ export const api = {
   // Sessions, Turns, Branches, Memory, Books, CG
   listSessions: (includeArchived = true) =>
     apiFetch<{ items: any[] }>(`/api/v1/sessions?limit=100&include_archived=${includeArchived}`),
-  createSession: (payload: { preflight_level?: string; card_id: string; title?: string; enabled_mod_ids?: string[]; opening_payload?: Record<string,unknown>; opening_text?: string; model_key?: string }) =>
+  createSession: (payload: { core_v2_trial?: boolean; preflight_level?: string; card_id: string; title?: string; enabled_mod_ids?: string[]; opening_payload?: Record<string,unknown>; opening_text?: string; model_key?: string }) =>
     jsonReq<any>('/api/v1/sessions', 'POST', payload),
   getSession: (id: string) => apiFetch<any>(`/api/v1/sessions/${id}`),
   patchSession: (id: string, patch: Record<string, any>) => jsonReq<any>(`/api/v1/sessions/${id}`, 'PATCH', patch),

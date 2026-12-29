@@ -119,13 +119,15 @@ async function startSession(openingText: string, fields:Record<string,unknown>={
     const finalOpening = openingText.trim()
     const sess = await api.createSession({
       card_id: card.value.id,
+      ...(route.query.core==='v2' ? {core_v2_trial:true} : {}),
       preflight_level:localStorage.getItem('xm_card_mods_'+appStore.user.id+'_'+card.value.id+'_preflight')||undefined,
-      title: `${card.value.title} · 新开局`,
+      title: `${card.value.title} · ${route.query.core==='v2'?'V2 试演':'新开局'}`,
       enabled_mod_ids:JSON.parse(localStorage.getItem('xm_card_mods_'+appStore.user.id+'_'+card.value.id)||'[]'),
       opening_payload:{player_name:formRole.value,place:formPlace.value,extra:formExtra.value,...fields},
       opening_text: finalOpening || card.value.first_message || '故事开始。',
       model_key: selectedModel.value || undefined,
     })
+    if(route.query.core==='v2' && !sess.core_v2_trial)throw new Error('后端未确认 V2 试演，请检查版本')
     await refreshSessions()
     try{copyOpening(openingScope.value,[appStore.user.id,sess.id,sess.active_branch_id].join('_'))}
     catch{showToast('卡内存档未能迁移，请检查浏览器空间')}

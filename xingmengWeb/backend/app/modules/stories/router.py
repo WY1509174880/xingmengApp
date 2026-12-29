@@ -11,7 +11,7 @@ from collections.abc import AsyncIterator
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
@@ -36,6 +36,8 @@ from app.db.models import (
     WorldbookEntry,
 )
 from app.modules.ai.composer import compose_prompt
+from app.modules.ai.core_v2.context import compose as compose_v2
+from app.modules.ai.core_v2.history import parse_output
 from app.modules.stories.inline import KEY as INLINE_KEY, new_flow, snapshot
 from app.modules.stories.st_state import snapshots, patch_warning
 from app.modules.stories import st_operations, st_private
@@ -45,6 +47,7 @@ from app.modules.ai.providers import LlmStreamEvent,LlmUsage, ProviderConfig, pr
 from app.modules.auth.deps import get_current_user
 from app.modules.billing.service import ensure_wallet, settle_turn_usage
 from app.modules.memory.engine import (
+    BranchMemoryBundle,
     get_branch_ancestry_ids,
     get_branch_turn_chain,
     get_branch_turn_page,
@@ -113,7 +116,7 @@ async def _active_prompt_mods(db, card, enabled_ids):
         if isinstance(order, int) and dual.get(order) == (
             cfg.get("find_regex"), cfg.get("replace_string"), cfg.get("placement")
         ):
-            active[i] = SimpleNamespace(mod_type="regex", config_json={**cfg, "also_prompt": True})
+            active[i] = SimpleNamespace(id=mod.id, mod_type="regex", config_json={**cfg, "also_prompt": True})
     return active
 
 
@@ -134,7 +137,46 @@ def _mod_instructions(mods):
     return "\n".join(dict.fromkeys(presets)), checks
 
 
+class WorldOverlay(BaseModel):
+    changes: dict[str, dict[str, Any]] = Field(default_factory=dict, max_length=1024)
+    deleted: list[str | int] = Field(default_factory=list, max_length=4096)
+    entries: list[dict[str, Any]] = Field(default_factory=list, max_length=1024)
+
+    def checked(self):
+        data = self.model_dump()
+        if len(json.dumps(data, ensure_ascii=False)) > 256000 or any(
+            not isinstance(row.get("uid"), (str, int)) for row in self.entries
+        ):
+            raise AppError("WORLD_OVERLAY", "世界书覆盖过长或缺少条目标识", 422)
+        return data
+
+
+def _trial(sess):
+    return (sess.opening_payload_json or {}).get("_xm_core_v2") == str(sess.id)
+
+
+def _generation_version(sess, request):
+    trial = _trial(sess)
+    protocol = request.core_protocol if request else 1
+    if protocol != (2 if trial else 1) or (trial and not get_settings().core_v2_trials):
+        raise AppError("CORE_PROTOCOL", "试演已关闭或版本不一致，请刷新或打开原存档", 409)
+    return trial
+
+
+def _order_mods(mods, enabled_ids):
+    order = {k: i for i, k in enumerate(enabled_ids or [])}
+
+    def key(mod):
+        ident = str(mod.id)
+        config = mod.config_json if isinstance(mod.config_json, dict) else {}
+        position = config.get("st_order")
+        return (position if isinstance(position, int) else 0, order.get(ident, len(order)), ident)
+
+    return sorted(mods, key=key)
+
+
 class SessionCreateReq(BaseModel):
+    core_v2_trial: bool = False
     preflight_level: str | None = Field(default=None, pattern="^(off|standard|strict)$")
     card_id: uuid.UUID
     title: str | None = None
@@ -162,6 +204,8 @@ class MemorySummaryPutReq(BaseModel):
 
 
 class ChatStreamReq(BaseModel):
+    core_protocol: int = 1
+    world_overlay: WorldOverlay | None = None
     card_context: str = Field(default="", max_length=64000)
     isolated_generation: bool = False
     hidden_messages: list[int] = Field(default_factory=list, max_length=4096)
@@ -171,6 +215,7 @@ class ChatStreamReq(BaseModel):
 
 
 class RewriteReq(BaseModel):
+    core_protocol: int = 1
     instruction: str | None = None
 
 
@@ -387,7 +432,19 @@ async def _get_owned_session(db: AsyncSession, session_id: uuid.UUID, user: User
     return sess
 
 
-@router.post("/sessions/{session_id}/st-messages")
+async def _protect_trial_write(request: Request, session_id: uuid.UUID,
+                               user: User = Depends(get_current_user),
+                               db: AsyncSession = Depends(get_db)):
+    # Chat and rewrite negotiate via their body. Other mutations use the Web client header.
+    sess = await _get_owned_session(db, session_id, user)
+    if _trial(sess) and (not get_settings().core_v2_trials or request.headers.get("X-XM-Core") != "2"):
+        raise AppError("CORE_PROTOCOL", "试演档当前只读，请确认版本与试演开关", 409)
+
+
+_trial_write = [Depends(_protect_trial_write)]
+
+
+@router.post("/sessions/{session_id}/st-messages", dependencies=_trial_write)
 async def st_messages(session_id: uuid.UUID, req: st_operations.Batch, user: User = Depends(get_current_user),
                       db: AsyncSession = Depends(get_db)) -> dict:
     sess = await _get_owned_session(db, session_id, user)
@@ -395,14 +452,14 @@ async def st_messages(session_id: uuid.UUID, req: st_operations.Batch, user: Use
     return await st_operations.edit_batch(db, sess, req)
 
 
-@router.post("/sessions/{session_id}/st-quiet")
+@router.post("/sessions/{session_id}/st-quiet", dependencies=_trial_write)
 async def st_quiet(session_id: uuid.UUID, req: st_operations.Quiet, user: User = Depends(get_current_user),
                    db: AsyncSession = Depends(get_db)) -> dict:
     return await st_operations.quiet(db, await _get_owned_session(db, session_id, user), user, req,
                                      _resolve_provider_config)
 
 
-@router.post("/sessions/{session_id}/st-private")
+@router.post("/sessions/{session_id}/st-private", dependencies=_trial_write)
 async def st_resources(session_id: uuid.UUID, req: st_private.Request,
                        user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
     sess = await _get_owned_session(db, session_id, user)
@@ -417,7 +474,7 @@ async def st_resources(session_id: uuid.UUID, req: st_private.Request,
         return {"status": err.status_code, "body": {"error": True, "message": err.message}}
 
 
-@router.post("/sessions/{session_id}/st-plugin")
+@router.post("/sessions/{session_id}/st-plugin", dependencies=_trial_write)
 async def st_plugin(session_id: uuid.UUID, req: PluginCall, user: User = Depends(get_current_user),
                     db: AsyncSession = Depends(get_db)) -> dict:
     sess = await _get_owned_session(db, session_id, user)
@@ -445,6 +502,9 @@ async def create_session(
     if not card or card.visibility == "deleted" or (card.visibility not in {"public","unlisted"} and card.author_id != user.id):
         raise not_found("角色卡不存在")
 
+    if body.core_v2_trial and (not get_settings().core_v2_trials or card.author_id != user.id):
+        raise forbidden("V2 仅限已开放试演的本人角色卡")
+
     view_mode = "theater" if card.card_mode == "native_theater" else "reading"
     sess = StorySession(
         user_id=user.id,
@@ -454,12 +514,14 @@ async def create_session(
         model_key=body.model_key or get_settings().default_llm_model,
         preflight_level=body.preflight_level or card.default_preflight_mode,
         cot_strategy=card.default_cot_strategy,
-        opening_payload_json={k:v for k,v in body.opening_payload.items() if not k.startswith("_stage_")},
+        opening_payload_json={k:v for k,v in body.opening_payload.items() if not k.startswith("_stage_") and k != "_xm_core_v2"},
         enabled_mod_ids=body.enabled_mod_ids,
     )
     db.add(sess)
     await db.flush()
 
+    if body.core_v2_trial:
+        sess.opening_payload_json = {**sess.opening_payload_json, "_xm_core_v2": str(sess.id)}
     main_branch = StoryBranch(session_id=sess.id, name="主线", turn_count=0)
     db.add(main_branch)
     await db.flush()
@@ -469,7 +531,7 @@ async def create_session(
     opening_raw = (body.opening_text or card.first_message or "").strip()
     initial_stage = dict((card.theater_manifest_json or {}).get("initial_stage") or {})
     if opening_raw:
-        parsed = parse_turn_output(opening_raw)
+        parsed = (parse_output if body.core_v2_trial else parse_turn_output)(opening_raw)
         t0 = StoryTurn(
             session_id=sess.id,
             branch_id=main_branch.id,
@@ -534,6 +596,7 @@ async def create_session(
         "title": sess.title,
         "view_mode": sess.view_mode,
         "active_branch_id": str(main_branch.id),
+        **({"core_v2_trial": True} if _trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "cot_strategy": sess.cot_strategy,
     }
@@ -567,6 +630,7 @@ async def list_sessions(
                 "active_branch_id": str(s.active_branch_id) if s.active_branch_id else None,
                 "turn_count": branch_turns.get(s.active_branch_id, 0) if s.active_branch_id else 0,
                 "model_key": s.model_key,
+                **({"core_v2_trial": True} if _trial(s) else {}),
                 "preflight_level": s.preflight_level,
                 "is_archived": s.is_archived,
                 "total_stardust_spent": float(s.total_stardust_spent),
@@ -591,6 +655,7 @@ async def get_session(
         "view_mode": sess.view_mode,
         "active_branch_id": str(sess.active_branch_id) if sess.active_branch_id else None,
         "model_key": sess.model_key,
+        **({"core_v2_trial": True} if _trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "cot_strategy": sess.cot_strategy,
         "cache_strategy": sess.cache_strategy,
@@ -600,7 +665,7 @@ async def get_session(
     }
 
 
-@router.patch("/sessions/{session_id}")
+@router.patch("/sessions/{session_id}", dependencies=_trial_write)
 async def patch_session(
     session_id: uuid.UUID,
     body: SessionPatchReq,
@@ -618,13 +683,14 @@ async def patch_session(
         "title": sess.title,
         "view_mode": sess.view_mode,
         "model_key": sess.model_key,
+        **({"core_v2_trial": True} if _trial(sess) else {}),
         "preflight_level": sess.preflight_level,
         "enabled_mod_ids": sess.enabled_mod_ids,
         "is_archived": sess.is_archived,
     }
 
 
-@router.delete("/sessions/{session_id}")
+@router.delete("/sessions/{session_id}", dependencies=_trial_write)
 async def delete_session(
     session_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -709,7 +775,7 @@ async def list_turns(
     }
 
 
-@router.post("/sessions/{session_id}/stage-action")
+@router.post("/sessions/{session_id}/stage-action", dependencies=_trial_write)
 async def trigger_stage_action(
     session_id: uuid.UUID,
     body: StageActionReq,
@@ -776,6 +842,7 @@ async def chat_stream(
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
     sess = await _get_owned_session(db, session_id, user)
+    trial = _generation_version(sess, body)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -826,7 +893,8 @@ async def chat_stream(
         raw_content=body.content,
         narrative_text=body.content,
         inspector_json={"card_context": body.card_context, "isolated": body.isolated_generation,
-                        "hidden": body.hidden_messages},
+                        "hidden": body.hidden_messages,
+                        **({"world_overlay": body.world_overlay.checked()} if trial and body.world_overlay else {})},
         stage_state_json=prev_stage,
         token_count=estimate_tokens(body.content),
     )
@@ -859,7 +927,7 @@ async def chat_stream(
                            or (t.inspector_json or {}).get("st", {}).get("is_hidden")},
         query_text=body.content,
         current_turn_index=next_idx + 1,
-        active_character=card.title,
+        active_character=card.title, model_perspective=trial,
     )
     disabled_wb = set(sess.disabled_worldbook_ids or [])
     wb_entries = [
@@ -870,7 +938,34 @@ async def chat_stream(
 
     # Load active card/session MODs (preset, preflight_check, regex)
     active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
+    prompt_history = [] if body.isolated_generation else [t for t in chain if t.turn_index-1 not in body.hidden_messages and not (t.inspector_json or {}).get("st", {}).get("is_hidden")]
+    if trial:
+        active_mods = _order_mods(active_mods, sess.enabled_mod_ids)
+        if body.isolated_generation:
+            memory = BranchMemoryBundle()
     preset_instructions, custom_checks = _mod_instructions(active_mods)
+    flow = new_flow(card, prompt_history)
+    prompt_args = dict(
+        card=card,
+        prompt_mods=active_mods,
+        worldbook_entries=wb_entries,
+        context_window=ctx_window,
+        model_key=sess.model_key,
+        player_name=str((sess.opening_payload_json or {}).get("player_name") or user.nickname or "User"),
+        memory=memory,
+        turn_chain=prompt_history,
+        state_chain=[] if body.isolated_generation else chain,
+        inline_instructions=flow.instructions() if flow else "",
+        card_context=body.card_context,
+        user_input=body.content,
+        preset_instructions=preset_instructions,
+        cache_strategy=sess.cache_strategy,
+    )
+    if trial:
+        prompt_args.update(isolated=body.isolated_generation, provider_type=provider_cfg.provider_type, overlay=user_turn.inspector_json.get("world_overlay"))
+        if sess.preflight_level == "strict":
+            # Check essential input before incurring an auxiliary call.
+            compose_v2(**prompt_args)
     preflight_cfg = await _resolve_small_model_config(db, "preflight", provider_cfg)
     # Commit only when a complete reply and settlement are ready.
     await db.flush()
@@ -879,7 +974,7 @@ async def chat_stream(
         t0 = time.perf_counter()
 
         # 1. 「剧情检查」 (Standard=zero extra LLM rule-first; Strict=M2+M4 via unified DeepSeek V4.1 Flash)
-        if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings)):
+        if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings and not trial)):
             yield _sse("preflight_status", {"phase": "running"})
         pf_res = await run_preflight(
             preflight_level=sess.preflight_level,
@@ -890,7 +985,7 @@ async def chat_stream(
             user_input=body.content,
             provider_config=preflight_cfg,
             custom_checks=custom_checks or None,
-            prev_warnings_exist=bool(prev_warnings),
+            prev_warnings_exist=bool(prev_warnings) and not trial,
         )
         if pf_res.phase != "off":
             yield _sse(
@@ -903,28 +998,17 @@ async def chat_stream(
                 },
             )
 
-        # 2. Compose Prefix-Cache-friendly prompt (all historical <details> stripped!)
-        prompt_history = [] if body.isolated_generation else [t for t in chain if t.turn_index-1 not in body.hidden_messages and not (t.inspector_json or {}).get("st", {}).get("is_hidden")]
-        flow = new_flow(card, prompt_history)
-        composed = compose_prompt(
-            card=card,
-            prompt_mods=active_mods,
-            worldbook_entries=wb_entries,
-            context_window=ctx_window,
-            model_key=sess.model_key,
-            player_name=str((sess.opening_payload_json or {}).get("player_name") or user.nickname or "User"),
-            memory=memory,
-            turn_chain=prompt_history,
-            state_chain=[] if body.isolated_generation else chain,
-            inline_instructions=flow.instructions() if flow else "",
-            card_context=body.card_context,
-            user_input=body.content,
-            preset_instructions=preset_instructions,
-            preflight_memo=pf_res.memo,
-            check_rules=pf_res.rules,
-            cache_strategy=sess.cache_strategy,
-            prev_warnings=prev_warnings,
-        )
+        try:
+            composed = (compose_v2 if trial else compose_prompt)(
+                **prompt_args, preflight_memo=pf_res.memo, check_rules=pf_res.rules,
+                prev_warnings=None if trial else prev_warnings,
+            )
+        except AppError as err:
+            if not trial:
+                raise
+            await db.rollback()
+            yield _sse("error", {"code": err.code, "message": err.message})
+            return
         yield _sse(
             "turn_started",
             {
@@ -984,7 +1068,7 @@ async def chat_stream(
             yield _sse("error",{"message":"模型未返回正文，原对话已保留"})
             return
         full_reasoning = "".join(reasoning_parts) or None
-        parsed = parse_turn_output(full_raw)
+        parsed = (parse_output if trial else parse_turn_output)(full_raw)
 
         # 4. Sync L1 tri-state merge (unchanged/changed/unknown) + rule-based consistency check
         warnings,l1_diffs=_save_states(db,asst_turn,card,parsed,memory)
@@ -1082,6 +1166,7 @@ async def rewrite_turn_stream(
 ) -> StreamingResponse:
     """In-place turn rewrite (NO Swipe): increments revision and invalidates derived L1-L3 memory."""
     sess = await _get_owned_session(db, session_id, user)
+    trial = _generation_version(sess, body)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -1122,7 +1207,7 @@ async def rewrite_turn_stream(
         excluded_turn_ids={t.id for t in prior_chain if (t.inspector_json or {}).get("st", {}).get("is_hidden")
                            or t.turn_index-1 in ((prior_chain[-1].inspector_json or {}).get("hidden") or [])},
         current_turn_index=turn.turn_index,
-        active_character=card.title,
+        active_character=card.title, model_perspective=trial,
     )
     disabled_wb = set(sess.disabled_worldbook_ids or [])
     wb_entries = [
@@ -1131,7 +1216,39 @@ async def rewrite_turn_stream(
         if str(w.id) not in disabled_wb
     ]
     active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
+    has_input = bool(prior_chain and prior_chain[-1].role == "user")
+    options = (prior_chain[-1].inspector_json or {}) if has_input else {}
+    history = prior_chain[:-1] if has_input else prior_chain
+    prompt_history = [] if options.get("isolated") else [
+            t for t in history if t.turn_index-1 not in options.get("hidden", []) and not (t.inspector_json or {}).get("st", {}).get("is_hidden")
+        ]
+    if trial:
+        active_mods = _order_mods(active_mods, sess.enabled_mod_ids)
+        if options.get('isolated'):
+            memory = BranchMemoryBundle()
     preset_instructions, custom_checks = _mod_instructions(active_mods)
+    flow = new_flow(card, prompt_history)
+    prompt_args = dict(
+        card=card,
+        prompt_mods=active_mods,
+        worldbook_entries=wb_entries,
+        context_window=ctx_window,
+        model_key=sess.model_key,
+        player_name=str((sess.opening_payload_json or {}).get("player_name") or user.nickname or "User"),
+        memory=memory,
+        turn_chain=prompt_history,
+        state_chain=[] if options.get("isolated") else history,
+        inline_instructions=flow.instructions() if flow else "",
+        card_context=options.get("card_context", ""),
+        user_input=user_input,
+        preset_instructions=preset_instructions,
+        cache_strategy=sess.cache_strategy,
+    )
+    if trial:
+        prompt_args.update(isolated=bool(options.get("isolated")), provider_type=provider_cfg.provider_type, overlay=options.get("world_overlay"))
+        if sess.preflight_level == "strict":
+            # Check essential input before incurring an auxiliary call.
+            compose_v2(**prompt_args)
     preflight_cfg = await _resolve_small_model_config(db, "preflight", provider_cfg)
     # Commit only when a complete reply and settlement are ready.
     await db.flush()
@@ -1139,7 +1256,7 @@ async def rewrite_turn_stream(
     async def event_generator() -> AsyncIterator[str]:
         async with acquire_user_chat_lock(str(user.id)):
             prev_warnings = list(prior_chain[-2].consistency_warnings_json or []) if len(prior_chain) > 1 else []
-            if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings)):
+            if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings and not trial)):
                 yield _sse("preflight_status", {"phase": "running"})
             pf_res = await run_preflight(
                 preflight_level=sess.preflight_level,
@@ -1150,7 +1267,7 @@ async def rewrite_turn_stream(
                 user_input=user_input,
                 provider_config=preflight_cfg,
                 custom_checks=custom_checks or None,
-                prev_warnings_exist=bool(prev_warnings),
+                prev_warnings_exist=bool(prev_warnings) and not trial,
             )
             if pf_res.phase != "off":
                 yield _sse(
@@ -1163,32 +1280,17 @@ async def rewrite_turn_stream(
                     },
                 )
 
-            has_input = bool(prior_chain and prior_chain[-1].role == "user")
-            options = (prior_chain[-1].inspector_json or {}) if has_input else {}
-            history = prior_chain[:-1] if has_input else prior_chain
-            prompt_history = [] if options.get("isolated") else [
-                    t for t in history if t.turn_index-1 not in options.get("hidden", []) and not (t.inspector_json or {}).get("st", {}).get("is_hidden")
-                ]
-            flow = new_flow(card, prompt_history)
-            composed = compose_prompt(
-                card=card,
-                prompt_mods=active_mods,
-                worldbook_entries=wb_entries,
-                context_window=ctx_window,
-                model_key=sess.model_key,
-                player_name=str((sess.opening_payload_json or {}).get("player_name") or user.nickname or "User"),
-                memory=memory,
-                turn_chain=prompt_history,
-                state_chain=[] if options.get("isolated") else history,
-                inline_instructions=flow.instructions() if flow else "",
-                card_context=options.get("card_context", ""),
-                user_input=user_input,
-                preflight_memo=pf_res.memo,
-                check_rules=pf_res.rules,
-                prev_warnings=prev_warnings,
-                preset_instructions=preset_instructions,
-                cache_strategy=sess.cache_strategy,
-            )
+            try:
+                composed = (compose_v2 if trial else compose_prompt)(
+                    **prompt_args, preflight_memo=pf_res.memo, check_rules=pf_res.rules,
+                    prev_warnings=None if trial else prev_warnings,
+                )
+            except AppError as err:
+                if not trial:
+                    raise
+                await db.rollback()
+                yield _sse("error", {"code": err.code, "message": err.message})
+                return
             adapter = provider_registry.get(provider_cfg.provider_type)
             raw_parts: list[str] = []
             usage = LlmUsage(input_tokens=composed.total_tokens)
@@ -1213,7 +1315,7 @@ async def rewrite_turn_stream(
                 await db.rollback()
                 yield _sse("error",{"message":"重写未完成，已保留原文"})
                 return
-            parsed = parse_turn_output("".join(raw_parts))
+            parsed = (parse_output if trial else parse_turn_output)("".join(raw_parts))
             turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY)},
                                    **(flow.record(turn.revision) if flow else {}),
                                    "worldbook_trace": composed.worldbook_trace, "wi_timers": composed.wi_timers,
@@ -1267,7 +1369,7 @@ async def rewrite_turn_stream(
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 
-@router.patch("/sessions/{session_id}/turns/{turn_id}")
+@router.patch("/sessions/{session_id}/turns/{turn_id}", dependencies=_trial_write)
 async def patch_turn(
     session_id: uuid.UUID,
     turn_id: uuid.UUID,
@@ -1294,7 +1396,7 @@ async def patch_turn(
                 if flow.rejected:
                     raise AppError("INLINE_INVALID", "请检查消息对象、素材名称或状态算式，原文已保留", 422)
                 extras = flow.record(turn.revision + 1)
-        parsed = parse_turn_output(content)
+        parsed = (parse_output if _trial(sess) else parse_turn_output)(content)
         turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY)}, **extras}
         turn.raw_content = parsed.raw_content
         turn.narrative_text = parsed.narrative_text
@@ -1306,7 +1408,7 @@ async def patch_turn(
     return {"id": str(turn.id), "revision": turn.revision, "is_bookmarked": turn.is_bookmarked}
 
 
-@router.delete("/sessions/{session_id}/turns/{turn_id}")
+@router.delete("/sessions/{session_id}/turns/{turn_id}", dependencies=_trial_write)
 async def delete_turn(
     session_id: uuid.UUID,
     turn_id: uuid.UUID,
@@ -1449,7 +1551,7 @@ async def get_starmap(
     }
 
 
-@router.post("/sessions/{session_id}/branches", status_code=201)
+@router.post("/sessions/{session_id}/branches", status_code=201, dependencies=_trial_write)
 async def create_branch(
     session_id: uuid.UUID,
     body: BranchCreateReq,
@@ -1491,7 +1593,7 @@ async def create_branch(
     }
 
 
-@router.post("/sessions/{session_id}/branches/{branch_id}/activate")
+@router.post("/sessions/{session_id}/branches/{branch_id}/activate", dependencies=_trial_write)
 async def activate_branch(
     session_id: uuid.UUID,
     branch_id: uuid.UUID,
@@ -1646,7 +1748,7 @@ async def get_session_memory(
     }
 
 
-@router.patch("/sessions/{session_id}/memory/state/{snapshot_id}")
+@router.patch("/sessions/{session_id}/memory/state/{snapshot_id}", dependencies=_trial_write)
 async def patch_memory_state(
     session_id: uuid.UUID,
     snapshot_id: uuid.UUID,
@@ -1664,7 +1766,7 @@ async def patch_memory_state(
     return {"id": str(snap.id), "source": snap.source, "slots_json": snap.slots_json}
 
 
-@router.post("/sessions/{session_id}/memory/facts", status_code=201)
+@router.post("/sessions/{session_id}/memory/facts", status_code=201, dependencies=_trial_write)
 async def add_memory_fact(
     session_id: uuid.UUID,
     body: MemoryFactCreateReq,
@@ -1691,7 +1793,7 @@ async def add_memory_fact(
     return {"id": str(fact.id), "text": fact.text, "knowers": fact.knowers}
 
 
-@router.post("/sessions/{session_id}/memory/threads", status_code=201)
+@router.post("/sessions/{session_id}/memory/threads", status_code=201, dependencies=_trial_write)
 async def pin_memory_thread(
     session_id: uuid.UUID,
     body: MemoryThreadCreateReq,
@@ -1716,7 +1818,7 @@ async def pin_memory_thread(
     return {"id": str(th.id), "status": th.status}
 
 
-@router.patch("/sessions/{session_id}/memory/threads/{thread_id}")
+@router.patch("/sessions/{session_id}/memory/threads/{thread_id}", dependencies=_trial_write)
 async def patch_memory_thread(
     session_id: uuid.UUID,
     thread_id: uuid.UUID,
@@ -1811,7 +1913,7 @@ async def get_turn_inspector(
     }
 
 
-@router.delete("/sessions/{session_id}/memory/facts/{fact_id}")
+@router.delete("/sessions/{session_id}/memory/facts/{fact_id}", dependencies=_trial_write)
 async def delete_memory_fact(
     session_id: uuid.UUID,
     fact_id: uuid.UUID,
@@ -1827,7 +1929,7 @@ async def delete_memory_fact(
     return {"deleted": True}
 
 
-@router.put("/sessions/{session_id}/memory/summary")
+@router.put("/sessions/{session_id}/memory/summary", dependencies=_trial_write)
 async def put_memory_summary(
     session_id: uuid.UUID,
     body: MemorySummaryPutReq,
@@ -1853,7 +1955,7 @@ async def put_memory_summary(
     return {"id": str(summary.id), "summary_text": summary.summary_text, "end_turn_index": summary.end_turn_index}
 
 
-@router.post("/sessions/{session_id}/memory/summary/auto")
+@router.post("/sessions/{session_id}/memory/summary/auto", dependencies=_trial_write)
 async def auto_generate_memory_summary(
     session_id: uuid.UUID,
     user: User = Depends(get_current_user),

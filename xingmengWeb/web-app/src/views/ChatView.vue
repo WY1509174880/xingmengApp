@@ -109,6 +109,7 @@ async function chooseOpening(index:number) {
   try {
     const created=await api.createSession({
       card_id:session.value.card_id,title:card.value.title+' · 开场 '+(index+1),
+      ...(session.value.core_v2_trial ? {core_v2_trial:true} : {}),
       opening_text:opening,enabled_mod_ids:session.value.enabled_mod_ids,preflight_level:session.value.preflight_level,
       model_key:selectedModel.value||undefined
     })
@@ -679,7 +680,7 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context), isolated_generation:isolated },
+      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), isolated_generation:isolated },
       {
         signal: abortCtrl.value.signal,
         onEvent: trackIdle,
@@ -810,7 +811,7 @@ async function confirmRewrite() {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/turns/${turn.id}/rewrite/stream`,
-      { instruction },
+      { instruction, ...(session.value.core_v2_trial ? {core_protocol:2} : {}) },
       {
         signal:abortCtrl.value.signal,
         preflight_status: onPreflight,
