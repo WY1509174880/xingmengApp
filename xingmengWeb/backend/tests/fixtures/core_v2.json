@@ -1,0 +1,54 @@
+{
+  "card": {
+    "title": "旅社",
+    "memory_policy": "native_card_first",
+    "system_prompt": "玩家在旅社",
+    "st_prompt": {}
+  },
+  "user_input": "我只问小雨：“今晚怎么走？”",
+  "turn_chain": [
+    {
+      "id": 1,
+      "revision": 1,
+      "turn_index": 1,
+      "role": "user",
+      "raw_content": "我只给冬青发私信：口令是松灯428。",
+      "inspector_json": {}
+    },
+    {
+      "id": 2,
+      "revision": 1,
+      "turn_index": 2,
+      "role": "assistant",
+      "raw_content": "收到。",
+      "inspector_json": {}
+    }
+  ],
+  "worldbook_entries": [
+    {
+      "id": 9,
+      "title": "密件档案",
+      "keywords": [
+        "松灯428"
+      ],
+      "content": "只有船长知道路线",
+      "is_enabled": true,
+      "is_constant": false,
+      "priority": 8,
+      "st_options": {
+        "index": 0,
+        "fields": {
+          "id": 7,
+          "extensions": {
+            "scan_depth": 4
+          }
+        }
+      }
+    }
+  ],
+  "preflight_memo": {
+    "intent": "固定对照"
+  },
+  "model_key": "frozen",
+  "context_window": 8192
+}
