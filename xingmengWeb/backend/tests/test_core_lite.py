@@ -97,3 +97,61 @@ async def test_lite_stream_and_rewrite(client, db_session, monkeypatch, level):
     monkeypatch.setattr(get_settings(), "core_v2_trials", False)
     assert (await client.post(url + "/chat/stream", headers=h, json=msg)).status_code == 409
     assert (await client.post(ROOT, headers=h, json=data)).status_code == 403
+
+def test_lite_dense_panel_is_not_a_scene_but_stays_in_history():
+    rows = "\n".join(f"访客{i}: {i}" for i in range(9))
+    raw = f"只有船长到场。\n<details><summary>名册</summary>\n{rows}\n</details>"
+    records = [book(id=1, keywords=["访客3"], content="访客的卷宗"),
+               book(id=2, keywords=["船长"], content="出航记录")]
+    assert len(build([turn(1, raw)], books=records).worldbook_trace) == 2
+    ctx = build([turn(1, raw)], books=records, lite=True)
+    assert [r["id"] for r in ctx.worldbook_trace] == ["2"]
+    assert raw in [m["content"] for m in ctx.messages]
+    for h, q in [([turn(1, raw)], "我去找访客3"), ([turn(1, "访客3离场。" + raw)], "继续"),
+                 ([turn(1, raw, "user")], "继续"), ([turn(1, "船长<details>访客3: 7</details>")], "继续")]:
+        assert len(build(h, q, books=records, lite=True).worldbook_trace) == 2
+
+
+def test_lite_format_hint_keeps_optional_templates_and_custom_syntax():
+    from app.modules.ai.core_v2.lite import format_hint
+    assert format_hint(["仅示例 <foo>ok</foo>"], "一般文字") == ""
+    assert format_hint(["末尾 <script>run()</script>"], "【名|a】【名|a|b】") == ""
+    hint = format_hint(["仅在触发时于末尾加 <Inventory _log>…</Inventory _log>"],
+                       "仅交易时用【成交|店主|货物|金额】")
+    assert "<Inventory _log>" in hint and "成交 各用 3 根 |" in hint
+    assert "按原条件触发" in hint and "原卡条件" in hint
+
+
+def test_lite_exact_depth_duplicate_and_turn_identity():
+    def item(i, depth, role):
+        return book(id=i, content="同一项", is_constant=True,
+                    st_options={"index":i,"fields":{"id":i,"extensions":{
+                        "position":4, "depth":depth, "role":role}}})
+    books = [item(1,0,0),item(2,0,0),item(3,1,0),item(4,0,1)]
+    history = [turn(1,"同一项"),turn(2,"同一项","user")]
+    for lite, expected in [(True,6),(False,7)]:
+        ctx = build(history,"同一项",books=books,lite=lite)
+        assert sum(m["content"] == "同一项" for m in ctx.messages) == expected
+        if lite:
+            assert ctx.memory_trace["core_v2"]["audit"]["depth_duplicates"] == 1
+
+
+def test_lite_transport_shares_verification_only(monkeypatch):
+    from app.modules.ai import providers
+    import ssl
+    contexts = []
+    def fake_context(**kw):
+        contexts.append(kw)
+        return ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    monkeypatch.setattr(providers.httpx, "create_ssl_context", fake_context)
+    providers._verification_context.cache_clear()
+    try:
+        first = providers._lite_client(30,False)
+        second = providers._lite_client(30,False)
+        first.cookies.set("private","one")
+        assert second is not first and "private" not in second.cookies
+        assert contexts == [dict(trust_env=False)]
+        providers._verification_context(True)
+        assert contexts[-1] == dict(trust_env=True)
+    finally:
+        providers._verification_context.cache_clear()

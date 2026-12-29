@@ -16,6 +16,7 @@ from app.shared.errors import AppError
 
 from .books import resolve
 from .history import project
+from .lite import format_hint
 from app.modules.memory.engine import BranchMemoryBundle
 
 
@@ -226,6 +227,18 @@ def compose(
         if getattr(m, "mod_type", None) == "preset" and isinstance(m.config_json, dict)
     ]
     after = "\n".join(dict.fromkeys(render(x) for x in post if x))
+    audit = {}
+    if lite:
+        # Same text at different depths or roles has distinct semantics.
+        original = len(selected.depth)
+        selected.depth = list(dict.fromkeys(selected.depth))
+        sources = [*selected.before, *selected.after, *(s for _, _, s in selected.depth)]
+        hint = format_hint([render(card.system_prompt or ""), *sources], after)
+        if hint:
+            after = "\n".join(filter(None, (after, hint)))
+        audit = dict(depth_duplicates=original - len(selected.depth),
+                     book_chars=sum(map(len, sources)), preset_chars=len(preset_instructions),
+                     card_chars=len(card.system_prompt or ""), hint_chars=len(hint))
     dynamic = []
     if state and values not in prefix and all(values not in s for _, _, s in selected.depth):
         dynamic.append("【分支变量】" + values)
@@ -239,10 +252,15 @@ def compose(
     if card_context:
         prompt = f"【卡内资料】\n{card_context}\n【本轮输入】\n{prompt}"
 
+    if lite:
+        # A long history may force several fit passes. Cache counts only for
+        # this call, never across accounts or across model configurations.
+        from functools import lru_cache
+        count = lru_cache(maxsize=512)(count)
     window = history[-4 * max(4, get_settings().memory_block_fold_k) :]
     limit = 12
     while True:
-        recent = "\n".join(m["content"] for t, m in window)
+        recent = "" if lite else "\n".join(m["content"] for t, m in window)
         first = window[0][0].turn_index if window else 0
         notes, injected, filtered = ("", [], {}) if lite else _memories(memory, archive, recent, first, policy, limit)
         messages = []
@@ -293,7 +311,7 @@ def compose(
         provider=layout,
         isolated=isolated,
         perspective="model",
-        **({"mode": "lite"} if lite else {}),
+        **({"mode": "lite", "audit": audit} if lite else {}),
         model=model_key,
         window_ids=[[str(t.id), t.revision] for t, m in window],
         mods=[str(getattr(m, "id", "")) for m in mods],

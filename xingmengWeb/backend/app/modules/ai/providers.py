@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
+from functools import lru_cache
+from threading import Lock
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -38,6 +41,7 @@ class ProviderConfig:
     timeout_sec: int = 120
     max_concurrency: int = 20
     extra_headers: dict[str, str] | None = None
+    lite_timing: dict[str, int] | None = None
 
 
 class BaseLlmAdapter(ABC):
@@ -143,6 +147,23 @@ def _is_loopback_url(url: str) -> bool:
     )
 
 
+_tls_init = Lock()
+
+
+@lru_cache(maxsize=2)
+def _verification_context(trust_env):
+    # Keep httpx's CA policy. No request headers, cookies or clients are shared.
+    return httpx.create_ssl_context(trust_env=trust_env)
+
+
+def _lite_client(timeout, trust_env):
+    # On Windows creating a fresh context for each proxy can stall the event
+    # loop for several seconds. Load roots once, off the event loop.
+    with _tls_init:
+        context = _verification_context(trust_env)
+    return httpx.AsyncClient(timeout=timeout, trust_env=trust_env, verify=context)
+
+
 class OpenAICompatAdapter(BaseLlmAdapter):
     """Unified OpenAI-compatible relay adapter (supports cached_tokens & reasoning_content)."""
 
@@ -177,8 +198,18 @@ class OpenAICompatAdapter(BaseLlmAdapter):
             payload.update(extra_body)
 
         timeout = httpx.Timeout(connect=15.0, read=float(config.timeout_sec), write=30.0, pool=15.0)
-        async with httpx.AsyncClient(timeout=timeout, trust_env=not _is_loopback_url(url)) as client:
+        trust_env = not _is_loopback_url(url)
+        timing = config.lite_timing
+        if timing is not None:
+            start = time.perf_counter()
+            transport = await asyncio.to_thread(_lite_client, timeout, trust_env)
+            timing["client_ms"] = round((time.perf_counter() - start) * 1000)
+        else:
+            transport = httpx.AsyncClient(timeout=timeout, trust_env=trust_env)
+        async with transport as client:
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                if timing is not None:
+                    timing["headers_ms"] = round((time.perf_counter() - start) * 1000)
                 if resp.status_code >= 400:
                     body = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
                     yield LlmStreamEvent(
@@ -199,6 +230,8 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     except json.JSONDecodeError:
                         continue
 
+                    if timing is not None and "first_event_ms" not in timing:
+                        timing["first_event_ms"] = round((time.perf_counter() - start) * 1000)
                     # Usage chunk (OpenAI / DeepSeek / Gemini relay variants)
                     raw_usage = chunk.get("usage")
                     if isinstance(raw_usage, dict):

@@ -850,6 +850,7 @@ async def trigger_stage_action(
 async def chat_stream(
     session_id: uuid.UUID,
     body: ChatStreamReq,
+    request: Request,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> StreamingResponse:
@@ -877,6 +878,12 @@ async def chat_stream(
     if sess.active_branch_id != bid:
         raise st_operations.conflict()
 
+    stages = {}
+    def checkpoint(name):
+        if lite:
+            stages[name] = round((time.monotonic() - request.state.received_at) * 1000)
+
+    checkpoint("access")
     # Apply inline stage_action (e.g. reveal_prop) before memory retrieval
     if body.stage_action and body.stage_action.get("type") == "reveal_prop":
         prop_key = str(body.stage_action.get("prop_key") or "")
@@ -893,6 +900,7 @@ async def chat_stream(
                     f.knowers = [*(f.knowers or []), card.title, "public"]
 
     chain = await get_branch_turn_chain(db, sess.id, bid)
+    checkpoint("history")
     next_idx = (chain[-1].turn_index + 1) if chain else 1
     parent_id = chain[-1].id if chain else None
     prev_stage = _stage_at(sess,branch.id,chain[-1]) if chain else {}
@@ -951,6 +959,7 @@ async def chat_stream(
         if str(w.id) not in disabled_wb
     ]
 
+    checkpoint("world")
     # Load active card/session MODs (preset, preflight_check, regex)
     active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
     prompt_history = [] if body.isolated_generation else [t for t in chain if t.turn_index-1 not in body.hidden_messages and not (t.inspector_json or {}).get("st", {}).get("is_hidden")]
@@ -979,6 +988,8 @@ async def chat_stream(
     if trial:
         prompt_args.update(isolated=body.isolated_generation, provider_type=provider_cfg.provider_type, overlay=user_turn.inspector_json.get("world_overlay"))
         prompt_args["lite"] = lite
+        if lite:
+            provider_cfg.lite_timing = {}
         if not lite and sess.preflight_level == "strict":
             # Check essential input before incurring an auxiliary call.
             compose_v2(**prompt_args)
@@ -986,8 +997,11 @@ async def chat_stream(
     # Commit only when a complete reply and settlement are ready.
     await db.flush()
 
+    checkpoint("prepared")
+
     async def event_generator() -> AsyncIterator[str]:
         t0 = time.perf_counter()
+        checkpoint("stream")
 
         # 1. 「剧情检查」 (Standard=zero extra LLM rule-first; Strict=M2+M4 via unified DeepSeek V4.1 Flash)
         if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings and not trial)):
@@ -1047,6 +1061,7 @@ async def chat_stream(
         reasoning_parts: list[str] = []
         usage = LlmUsage(input_tokens=composed.total_tokens)
 
+        checkpoint("composed")
         upstream_start=time.perf_counter()
         first_ms=None
         async for ev in _chat_events(adapter,provider_cfg,composed.messages):
@@ -1083,6 +1098,7 @@ async def chat_stream(
             await db.rollback()
             yield _sse("error",{"message":"模型未返回正文，原对话已保留"})
             return
+        checkpoint("model_done")
         full_reasoning = "".join(reasoning_parts) or None
         parsed = (parse_lite if lite else parse_output if trial else parse_turn_output)(full_raw)
 
@@ -1103,7 +1119,9 @@ async def chat_stream(
             "memory_policy": composed.memory_policy_applied,
             "triggered_worldbooks": composed.triggered_worldbook_titles,
             **_trace_memory(asst_turn,composed,memory),
-            "pipeline":dict(version=3 if lite else 2,model=sess.model_key,upstream=provider_cfg.upstream_model,
+            "pipeline":dict(version=3 if lite else 2,
+                **({"stages_ms": dict(stages), "upstream_ms": provider_cfg.lite_timing} if lite else {}),
+                model=sess.model_key,upstream=provider_cfg.upstream_model,
                 first_ms=first_ms,model_ms=round((time.perf_counter()-upstream_start)*1000),
                 setup_ms=round((upstream_start-t0)*1000),input_tokens=usage.input_tokens,
                 cached_tokens=usage.cached_input_tokens,output_tokens=usage.output_tokens,
@@ -1143,6 +1161,7 @@ async def chat_stream(
         sess.total_stardust_spent = Decimal(sess.total_stardust_spent) + cost_q
         await db.commit()
 
+        checkpoint("committed")
         enqueued_mem = False if lite else await _enqueue_memory(db,asst_turn)
         yield _sse(
             "usage_settled",
@@ -1164,6 +1183,7 @@ async def chat_stream(
                 "revision": asst_turn.revision,
                 "raw_content": asst_turn.raw_content,
                 "narrative_text": asst_turn.narrative_text,
+                **({"stages_ms": stages} if lite else {}),
                 "consistency_warnings": warnings,
                 "memory_job_enqueued": enqueued_mem,
             },
@@ -1269,6 +1289,8 @@ async def rewrite_turn_stream(
     if trial:
         prompt_args.update(isolated=bool(options.get("isolated")), provider_type=provider_cfg.provider_type, overlay=options.get("world_overlay"))
         prompt_args["lite"] = lite
+        if lite:
+            provider_cfg.lite_timing = {}
         if not lite and sess.preflight_level == "strict":
             # Check essential input before incurring an auxiliary call.
             compose_v2(**prompt_args)

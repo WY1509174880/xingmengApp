@@ -3,6 +3,8 @@
 import re
 from types import SimpleNamespace as NS
 
+from .lite import scan_copy
+
 from app.modules.memory.parser import panels, plain, is_memory
 from app.modules.memory.parser import parse_turn_output
 
@@ -97,7 +99,8 @@ def project(turns, clean, keep, *, lite=False):
             text = _CODE.sub("", text)
             if not lite:
                 text = extract(text, latest)
-        scan.append(copy_turn(t, plain(text)))
+        scan_text = scan_copy(text) if lite and not user else text
+        scan.append(copy_turn(t, plain(scan_text)))
         if not user and t.id not in recent:
             text = plain(text)
         if text.strip():

@@ -84,6 +84,7 @@ def create_app() -> FastAPI:
         req_id = request.headers.get("X-Request-Id") or f"req_{uuid.uuid4().hex[:12]}"
         request.state.request_id = req_id
         t0 = time.monotonic()
+        request.state.received_at = t0
 
         # Global maintenance mode gate for non-exempt routes (with 3s in-process TTL cache)
         path = request.url.path
