@@ -180,7 +180,7 @@ def prompt_filter(mods):
 
 
 def select(entries, turns, user_input, budget, expand, *, character="", player="User", count=estimate_tokens,
-           clean=None):
+           clean=None, prefer_constant=False):
     result = Selection()
     current = len(turns) + 1
     # Only read the preceding generation on this exact branch path.
@@ -261,7 +261,7 @@ def select(entries, turns, user_input, budget, expand, *, character="", player="
             selected.append((row, raw, ext, locked))
         additions = []
         for row, raw, ext, locked in sorted(selected, key=lambda c: (
-                not c[3], -c[0].priority, c[0].st_options["index"])):
+                not c[3], prefer_constant and not c[0].is_constant, -c[0].priority, c[0].st_options["index"])):
             pos = number(ext.get("position"), 0 if raw.get("position") == "before_char" else 1)
             depth = max(0, number(ext.get("depth"), 4))
             role = {0:"system", 1:"user", 2:"assistant"}.get(number(ext.get("role")), "system")

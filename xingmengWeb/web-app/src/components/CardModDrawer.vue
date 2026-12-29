@@ -86,7 +86,7 @@ async function setPreflight(mode: 'off' | 'standard' | 'strict') {
           <section class="drawer-sec">
             <div class="drawer-sec-head">
               <h3>剧情与文风检查</h3>
-              <span>题材检查按需启用 MOD</span>
+              <span>{{ session?.core_lite_trial ? '仅使用主模型 · 记忆由卡片管理' : '题材检查按需启用 MOD' }}</span>
             </div>
             <div class="drawer-seg-box">
               <div class="drawer-seg">
@@ -98,6 +98,8 @@ async function setPreflight(mode: 'off' | 'standard' | 'strict') {
                 {{
                   preflight === 'off'
                     ? '关闭系统预检，保留角色卡原有设定。'
+                    : session?.core_lite_trial
+                      ? (preflight === 'standard' ? '让主模型核对知情范围、文风与状态。' : '请主模型在输出前再次核对人物与数值，不额外调用模型。')
                     : preflight === 'standard'
                       ? '检查人物知情范围、状态衔接和文风。上一轮有冲突时追加预检。'
                       : '生成前由辅助模型核对人物、状态和文风。超时后按本轮规则继续。'

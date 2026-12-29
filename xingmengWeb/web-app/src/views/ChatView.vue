@@ -109,10 +109,11 @@ async function chooseOpening(index:number) {
   try {
     const created=await api.createSession({
       card_id:session.value.card_id,title:card.value.title+' · 开场 '+(index+1),
-      ...(session.value.core_v2_trial ? {core_v2_trial:true} : {}),
+      ...(session.value.core_lite_trial ? {core_lite_trial:true} : session.value.core_v2_trial ? {core_v2_trial:true} : {}),
       opening_text:opening,enabled_mod_ids:session.value.enabled_mod_ids,preflight_level:session.value.preflight_level,
       model_key:selectedModel.value||undefined
     })
+    if(session.value?.core_lite_trial && !created.core_lite_trial)throw new Error("后端未确认极简试演")
     if(scope.value!==from)return
     try{copyOpening(from,[appStore.user.id,created.id,created.active_branch_id].join('_'))}
     catch{showToast('请检查浏览器存储空间')}
@@ -326,7 +327,7 @@ function stopStreamTicker() {
 }
 
 async function refreshMemorySilent(highlightIfChanged = false) {
-  if (!session.value) return false
+  if (!session.value || session.value.core_lite_trial) return false
   const before = scope.value
   const prevTotal = l2List.value.length + l3List.value.length
   const data = await api.fetchMemory(session.value.id, session.value.active_branch_id).catch(() => null)
@@ -348,6 +349,7 @@ const extractionStatus = computed(() => memoryData.value?.extraction?.status)
 let memoryPoll = 0
 function scheduleMemoryRefresh() {
   clearMemTimers()
+  if (session.value?.core_lite_trial) return
   const token = ++memoryPoll
   const startScope = scope.value
   const waits = [2400, 3800, 5500, 8000, 12000, 15000, 18000]
@@ -596,12 +598,13 @@ async function loadChat() {
   try {
     const s = await api.getSession(sessionId.value)
     session.value = s
+    if(s.core_lite_trial && rightTab.value === "memory") rightTab.value = "worldbook"
     lastUsage.value={input:0,cached:0,output:0,stardust:0}
     selectedModel.value = s.model_key || chatModels.value[0]?.model_key || 'gemini-3.8-flash-1'
     const [c, t, mem, wb] = await Promise.all([
       api.getCard(s.card_id).catch(() => null),
       api.listTurns(s.id, s.active_branch_id, { limit: PAGE_SIZE }),
-      api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
+      s.core_lite_trial ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
       api.getWorldbook(s.card_id).catch(() => ({ items: [] })),
     ])
     card.value = c
@@ -680,7 +683,7 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), isolated_generation:isolated },
+      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_lite_trial ? {core_protocol:3} : {}), isolated_generation:isolated },
       {
         signal: abortCtrl.value.signal,
         onEvent: trackIdle,
@@ -811,7 +814,7 @@ async function confirmRewrite() {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/turns/${turn.id}/rewrite/stream`,
-      { instruction, ...(session.value.core_v2_trial ? {core_protocol:2} : {}) },
+      { instruction, ...(session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
       {
         signal:abortCtrl.value.signal,
         preflight_status: onPreflight,
@@ -1053,7 +1056,7 @@ onBeforeUnmount(() => {
       <div class="chat-top-title">
         <b>{{ card?.title || session?.title || '沉浸式对话' }}</b>
         <span>|</span>
-        <span>私聊 · {{ totalTurnsCount }} 条</span>
+        <span>{{ session?.core_lite_trial ? '极简试演' : '私聊' }} · {{ totalTurnsCount }} 条</span>
       </div>
       <div class="push flex" style="gap: 8px; align-items: center">
         <div class="chat-ctx-pill" title="优先显示上次请求的输入用量，未返回时按消息估算">
@@ -1130,7 +1133,7 @@ onBeforeUnmount(() => {
           <button class="ls-link flex" @click="openStarMap">✦ 星轨分叉图</button>
           <button class="ls-link flex" @click="openStoryBook">▤ 星梦成书 · 导出排版</button>
           <button v-if="card" class="ls-link flex" @click="router.push(`/card/${card.id}`)">◫ 回到开局设定</button>
-          <button :class="['ls-link flex', memJustUpdated ? 'mem-updated-pulse' : '']" @click="openInspector('memory')">
+          <button v-if="!session?.core_lite_trial" :class="['ls-link flex', memJustUpdated ? 'mem-updated-pulse' : '']" @click="openInspector('memory')">
             <span>✧ 记忆与伏笔 ({{ totalMemoryCount }})</span>
             <i v-if="memJustUpdated" class="mem-fresh-dot" title="刚刚自动更新"></i>
           </button>
@@ -1261,7 +1264,7 @@ onBeforeUnmount(() => {
         <div class="flex" style="justify-content: space-between; margin-bottom: 12px">
           <div class="seg-tabs" style="margin: 0">
             <button :class="rightTab === 'worldbook' ? 'on' : ''" @click="openInspector('worldbook')">世界书</button>
-            <button :class="rightTab === 'memory' ? 'on' : ''" @click="openInspector('memory')">记忆</button>
+            <button v-if="!session?.core_lite_trial" :class="rightTab === 'memory' ? 'on' : ''" @click="openInspector('memory')">记忆</button>
             <button :class="rightTab === 'settings' ? 'on' : ''" @click="openInspector('settings')">设置</button>
           </div>
           <button class="circle" aria-label="关闭侧栏" @click="rightOpen = false">✕</button>
@@ -1368,7 +1371,7 @@ onBeforeUnmount(() => {
     <!-- 1:1 Web5 Right Edge Floating Rail (matching orig_05_chat.png: 世界 / 记忆 / 设置) -->
     <div v-if="!rightOpen" class="xm-edge-rail">
       <button title="世界书" @click="openInspector('worldbook')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg><span>世界</span></button>
-      <button title="记忆透视" @click="openInspector('memory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg><span>记忆</span></button>
+      <button v-if="!session?.core_lite_trial" title="记忆透视" @click="openInspector('memory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg><span>记忆</span></button>
       <button title="设置与 MOD" @click="openInspector('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg><span>设置</span></button>
     </div>
 
@@ -1462,7 +1465,7 @@ onBeforeUnmount(() => {
             <button class="circle push" @click="forkModal = null">✕</button>
           </div>
           <label class="field">分支名称<input v-model="forkModal.name" /></label>
-          <p style="font-size: 13px; opacity: 0.78">将基于该回合的完整上下文、世界书与记忆创建独立星轨，互不影响。</p>
+          <p style="font-size: 13px; opacity: 0.78">{{ session?.core_lite_trial ? '从这条消息分叉，沿用之前的对话与角色卡变量。' : '将基于该回合的完整上下文、世界书与记忆创建独立星轨，互不影响。' }}</p>
           <div class="flex" style="justify-content: flex-end; gap: 8px; margin-top: 12px">
             <button class="soft" @click="forkModal = null">取消</button>
             <button class="cta" @click="confirmFork">创建并切换</button>

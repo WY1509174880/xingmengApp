@@ -49,14 +49,14 @@ def _macros(state):
     return values, expand
 
 
-def _world(rows, scan, query, limit, expand, character, player, count):
+def _world(rows, scan, query, limit, expand, character, player, count, *, lite=False):
     st = [r for r in rows if r.st_options]
     budget = limit // 4
     if st:
         requested = wi.number(st[0].st_options.get("token_budget"))
         if requested > 0:
             budget = min(budget, requested)
-    chosen = wi.select(st, scan, query, budget, expand, character=character, player=player, count=count)
+    chosen = wi.select(st, scan, query, budget, expand, character=character, player=player, count=count, prefer_constant=lite)
     recent = "\n".join([query, *[t.raw_content for t in scan[-2:]]])
     matched = 0
     for r in rows:
@@ -161,6 +161,7 @@ def compose(
     isolated=False,
     overlay=None,
     provider_type="openai_compat",
+    lite=False,
 ):
     if isolated:
         turn_chain, state_chain = [], []
@@ -172,7 +173,7 @@ def compose(
     mods = getattr(card, "regex_mods", ()) if prompt_mods is None else prompt_mods
     clean = wi.prompt_filter(mods)
     prompt = clean(user_input, 1, 0) or user_input
-    history, archive, scan = project(turn_chain, clean, keep)
+    history, archive, scan = project(turn_chain, clean, keep, lite=lite)
     state = initial(rows)
     # Hidden ST turns still carry committed variable operations.
     for t in turn_chain if state_chain is None else state_chain:
@@ -180,7 +181,7 @@ def compose(
     values, expand = _macros(state)
     count = wi.counter(model_key)
     scan_input = plain(prompt)
-    selected = _world(rows, scan, scan_input, context_window, expand, card.title, player_name, count)
+    selected = _world(rows, scan, scan_input, context_window, expand, card.title, player_name, count, lite=lite)
     used = {t["id"] for t in selected.trace if t["reason"] not in {"limit", "outlet", "budget"}}
     st = (
         getattr(card, "st_prompt", None)
@@ -208,8 +209,8 @@ def compose(
             filter(
                 None,
                 [
-                    STATIC_CHARTER_UNIVERSAL,
-                    "请结合原文判断出入场、私聊对象和信息传递。世界书和旁白是创作资料，不代表人物已知。"
+                    STATIC_CHARTER_UNIVERSAL if not lite else "",
+                    "" if lite else "请结合原文判断出入场、私聊对象和信息传递。世界书和旁白是创作资料，不代表人物已知。"
                     "分别获知同一件事不代表知道他人知情，公开结果不等于公开来源。",
                     render(preset_instructions),
                     *selected.before,
@@ -243,7 +244,7 @@ def compose(
     while True:
         recent = "\n".join(m["content"] for t, m in window)
         first = window[0][0].turn_index if window else 0
-        notes, injected, filtered = _memories(memory, archive, recent, first, policy, limit)
+        notes, injected, filtered = ("", [], {}) if lite else _memories(memory, archive, recent, first, policy, limit)
         messages = []
         sections = {}
 
@@ -280,7 +281,7 @@ def compose(
             break
         if len(window) > 2:
             window = window[2 if window[0][0].role == "user" else 1 :]
-        elif limit:
+        elif limit and not lite:
             limit = 0
         else:
             raise AppError(
@@ -292,6 +293,7 @@ def compose(
         provider=layout,
         isolated=isolated,
         perspective="model",
+        **({"mode": "lite"} if lite else {}),
         model=model_key,
         window_ids=[[str(t.id), t.revision] for t, m in window],
         mods=[str(getattr(m, "id", "")) for m in mods],
@@ -302,7 +304,7 @@ def compose(
         section_tokens=sections,
         total_tokens=total,
         cache_prefix_tokens=sections["static_prefix"],
-        memory_policy_applied=policy,
+        memory_policy_applied="author_only" if lite else policy,
         worldbook_trace=selected.trace,
         wi_timers=selected.timers,
         injected_ids=injected,

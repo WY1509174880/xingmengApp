@@ -84,7 +84,7 @@ def extract(text, latest, depth=0):
     return _MARKERS.sub(capture, _MARKED.sub(capture, "".join(parts)))
 
 
-def project(turns, clean, keep):
+def project(turns, clean, keep, *, lite=False):
     recent = set(t.id for t in [x for x in turns if x.role != "user"][-keep:]) if keep else set()
     latest = {}
     messages = []
@@ -94,7 +94,9 @@ def project(turns, clean, keep):
         depth = len(turns) - i
         text = clean(t.raw_content or t.narrative_text or "", 1 if user else 2, depth)
         if not user:
-            text = extract(_CODE.sub("", text), latest)
+            text = _CODE.sub("", text)
+            if not lite:
+                text = extract(text, latest)
         scan.append(copy_turn(t, plain(text)))
         if not user and t.id not in recent:
             text = plain(text)
