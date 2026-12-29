@@ -1,0 +1,9 @@
+{
+  "label": "Qwen Image 2.1 文生图",
+  "operation": "generate",
+  "referenceCount": 0,
+  "size": "1024x1536",
+  "timeoutSec": 900,
+  "queueSec": 1800,
+  "loraChoices": []
+}

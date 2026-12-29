@@ -1,0 +1,500 @@
+from __future__ import annotations
+
+import asyncio
+import json
+from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Any
+
+import httpx
+
+from app.shared.errors import AppError
+
+
+@dataclass
+class LlmUsage:
+    input_tokens: int = 0
+    cached_input_tokens: int = 0
+    output_tokens: int = 0
+    reasoning_tokens: int = 0
+
+
+@dataclass
+class LlmStreamEvent:
+    kind: str  # reasoning_delta | text_delta | usage | done | error
+    text: str = ""
+    usage: LlmUsage | None = None
+    error_code: str | None = None
+    error_message: str | None = None
+
+
+@dataclass
+class ProviderConfig:
+    provider_type: str
+    base_url: str
+    api_key: str
+    upstream_model: str
+    timeout_sec: int = 120
+    max_concurrency: int = 20
+    extra_headers: dict[str, str] | None = None
+
+
+class BaseLlmAdapter(ABC):
+    provider_type: str
+
+    @abstractmethod
+    def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        ...
+
+    async def complete_json(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.2,
+        max_tokens: int = 512,
+        timeout_override: float | None = None,
+    ) -> tuple[dict[str, Any], LlmUsage]:
+        """Short non-streaming helper for Preflight M2 memo & Memory extraction."""
+        chunks: list[str] = []
+        usage = LlmUsage()
+        cfg = ProviderConfig(
+            provider_type=config.provider_type,
+            base_url=config.base_url,
+            api_key=config.api_key,
+            upstream_model=config.upstream_model,
+            timeout_sec=int(timeout_override) if timeout_override and timeout_override >= 1 else config.timeout_sec,
+            max_concurrency=config.max_concurrency,
+            extra_headers=config.extra_headers,
+        )
+        # Disable reasoning chain on DeepSeek V4 Flash for sub-second structured JSON
+        extra_body = {"thinking": {"type": "disabled"}} if config.provider_type == "deepseek_native" else None
+        coro = self._collect(
+            cfg,
+            messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            chunks=chunks,
+            extra_body=extra_body,
+        )
+        if timeout_override is not None:
+            usage = await asyncio.wait_for(coro, timeout=timeout_override)
+        else:
+            usage = await coro
+        raw = "".join(chunks).strip()
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start == -1 or end == -1 or end <= start:
+            return {}, usage
+        try:
+            parsed = json.loads(raw[start : end + 1])
+            return (parsed if isinstance(parsed, dict) else {}), usage
+        except json.JSONDecodeError:
+            return {}, usage
+
+    async def _collect(
+        self,
+        cfg: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float,
+        max_tokens: int,
+        chunks: list[str],
+        extra_body: dict[str, Any] | None = None,
+    ) -> LlmUsage:
+        usage = LlmUsage()
+        kwargs: dict[str, Any] = {"temperature": temperature, "max_tokens": max_tokens}
+        if extra_body is not None:
+            kwargs["extra_body"] = extra_body
+        async for ev in self.stream_chat(cfg, messages, **kwargs):
+            if ev.kind == "error":
+                import re
+                status = re.search(r"HTTP \d{3}", ev.error_message or "")
+                raise RuntimeError(status[0] if status else "upstream_error")
+            if ev.kind == "text_delta":
+                chunks.append(ev.text)
+            elif ev.kind == "usage" and ev.usage is not None:
+                usage = ev.usage
+        return usage
+
+
+def _is_loopback_url(url: str) -> bool:
+    u = url.lower()
+    return any(
+        p in u
+        for p in (
+            "://127.0.0.1",
+            "://localhost",
+            "://[::1]",
+            "://100.",
+            "://10.",
+            "://192.168.",
+            "://106.53.199.101",
+        )
+    )
+
+
+class OpenAICompatAdapter(BaseLlmAdapter):
+    """Unified OpenAI-compatible relay adapter (supports cached_tokens & reasoning_content)."""
+
+    provider_type = "openai_compat"
+
+    async def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        url = f"{config.base_url.rstrip('/')}/chat/completions"
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        if config.api_key:
+            headers["Authorization"] = f"Bearer {config.api_key}"
+        if config.extra_headers:
+            headers.update(config.extra_headers)
+
+        payload: dict[str, Any] = {
+            "model": config.upstream_model,
+            "messages": messages,
+            "stream": True,
+            "temperature": temperature,
+            "stream_options": {"include_usage": True},
+        }
+        if max_tokens is not None:
+            payload["max_tokens"] = max_tokens
+        if extra_body:
+            payload.update(extra_body)
+
+        timeout = httpx.Timeout(connect=15.0, read=float(config.timeout_sec), write=30.0, pool=15.0)
+        async with httpx.AsyncClient(timeout=timeout, trust_env=not _is_loopback_url(url)) as client:
+            async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                if resp.status_code >= 400:
+                    body = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
+                    yield LlmStreamEvent(
+                        kind="error",
+                        error_code="MODEL_UNAVAILABLE",
+                        error_message=f"上游返回 HTTP {resp.status_code}: {body}",
+                    )
+                    return
+
+                async for line in resp.aiter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        break
+                    try:
+                        chunk = json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue
+
+                    # Usage chunk (OpenAI / DeepSeek / Gemini relay variants)
+                    raw_usage = chunk.get("usage")
+                    if isinstance(raw_usage, dict):
+                        prompt_details = raw_usage.get("prompt_tokens_details") or {}
+                        comp_details = raw_usage.get("completion_tokens_details") or {}
+                        cached = int(
+                            prompt_details.get("cached_tokens")
+                            or raw_usage.get("prompt_cache_hit_tokens")
+                            or 0
+                        )
+                        reasoning_t = int(comp_details.get("reasoning_tokens") or 0)
+                        yield LlmStreamEvent(
+                            kind="usage",
+                            usage=LlmUsage(
+                                input_tokens=int(raw_usage.get("prompt_tokens") or 0),
+                                cached_input_tokens=cached,
+                                output_tokens=int(raw_usage.get("completion_tokens") or 0),
+                                reasoning_tokens=reasoning_t,
+                            ),
+                        )
+
+                    choices = chunk.get("choices") or []
+                    if not choices:
+                        continue
+                    delta = choices[0].get("delta") or {}
+                    reasoning = delta.get("reasoning_content") or delta.get("reasoning")
+                    if isinstance(reasoning, str) and reasoning:
+                        yield LlmStreamEvent(kind="reasoning_delta", text=reasoning)
+                    content = delta.get("content")
+                    if isinstance(content, str) and content:
+                        yield LlmStreamEvent(kind="text_delta", text=content)
+
+        yield LlmStreamEvent(kind="done")
+
+
+class LocalOpenAIAdapter(OpenAICompatAdapter):
+    """Local vLLM / SGLang / Ollama adapter with per-endpoint concurrency semaphore."""
+
+    provider_type = "local_openai"
+    _semaphores: dict[str, asyncio.Semaphore] = {}
+
+    async def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        key = f"{config.base_url}:{config.max_concurrency}"
+        sem = self._semaphores.setdefault(key, asyncio.Semaphore(max(1, config.max_concurrency)))
+        async with sem:
+            async for ev in super().stream_chat(
+                config,
+                messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                extra_body=extra_body,
+            ):
+                yield ev
+
+
+class AnthropicNativeAdapter(BaseLlmAdapter):
+    """Direct Anthropic Messages API adapter with prompt caching (cache_control) support."""
+
+    provider_type = "anthropic_native"
+
+    async def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        url = f"{config.base_url.rstrip('/')}/v1/messages"
+        headers = {
+            "x-api-key": config.api_key,
+            "anthropic-version": "2023-06-01",
+            "Content-Type": "application/json",
+            **(config.extra_headers or {}),
+        }
+        sys_parts = [m["content"] for m in messages if m.get("role") == "system"]
+        chat_msgs = [
+            {"role": "assistant" if m.get("role") == "assistant" else "user", "content": m.get("content", "")}
+            for m in messages
+            if m.get("role") != "system"
+        ]
+        payload: dict[str, Any] = {
+            "model": config.upstream_model,
+            "max_tokens": max_tokens or 2048,
+            "temperature": temperature,
+            "stream": True,
+            "messages": chat_msgs or [{"role": "user", "content": "继续"}],
+        }
+        if sys_parts:
+            payload["system"] = [
+                {"type": "text", "text": "\n\n".join(sys_parts), "cache_control": {"type": "ephemeral"}}
+            ]
+
+        usage = LlmUsage()
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(config.timeout_sec, connect=15.0),
+            follow_redirects=False,
+            trust_env=not _is_loopback_url(url),
+        ) as client:
+            async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                if resp.status_code >= 400:
+                    err_txt = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
+                    raise AppError("UPSTREAM_ANTHROPIC_ERROR", f"Anthropic HTTP {resp.status_code}: {err_txt}", 502)
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    raw = line[5:].strip()
+                    if not raw or raw == "[DONE]":
+                        continue
+                    try:
+                        chunk = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    ctype = chunk.get("type")
+                    if ctype == "content_block_delta":
+                        delta = chunk.get("delta") or {}
+                        if delta.get("type") == "text_delta" and delta.get("text"):
+                            yield LlmStreamEvent(kind="text_delta", text=str(delta["text"]))
+                        elif delta.get("type") == "thinking_delta" and delta.get("thinking"):
+                            yield LlmStreamEvent(kind="reasoning_delta", text=str(delta["thinking"]))
+                    elif ctype == "message_start":
+                        u = (chunk.get("message") or {}).get("usage") or {}
+                        usage.input_tokens = int(u.get("input_tokens") or 0)
+                        usage.cached_input_tokens = int(u.get("cache_read_input_tokens") or 0)
+                    elif ctype == "message_delta":
+                        u = chunk.get("usage") or {}
+                        usage.output_tokens = int(u.get("output_tokens") or usage.output_tokens)
+        yield LlmStreamEvent(kind="usage", usage=usage)
+        yield LlmStreamEvent(kind="done")
+
+
+class GeminiNativeAdapter(BaseLlmAdapter):
+    """Direct Google Gemini GenerateContent SSE adapter."""
+
+    provider_type = "gemini_native"
+
+    async def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        base = config.base_url.rstrip("/")
+        url = f"{base}/models/{config.upstream_model}:streamGenerateContent?alt=sse&key={config.api_key}"
+        sys_parts = [m["content"] for m in messages if m.get("role") == "system"]
+        contents = [
+            {
+                "role": "model" if m.get("role") == "assistant" else "user",
+                "parts": [{"text": m.get("content", "")}],
+            }
+            for m in messages
+            if m.get("role") != "system"
+        ]
+        payload: dict[str, Any] = {
+            "contents": contents or [{"role": "user", "parts": [{"text": "继续"}]}],
+            "generationConfig": {"temperature": temperature},
+        }
+        if max_tokens:
+            payload["generationConfig"]["maxOutputTokens"] = max_tokens
+        if sys_parts:
+            payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(sys_parts)}]}
+
+        usage = LlmUsage()
+        async with httpx.AsyncClient(
+            timeout=httpx.Timeout(config.timeout_sec, connect=15.0),
+            follow_redirects=False,
+            trust_env=not _is_loopback_url(url),
+        ) as client:
+            async with client.stream("POST", url, headers={"Content-Type": "application/json", **(config.extra_headers or {})}, json=payload) as resp:
+                if resp.status_code >= 400:
+                    err_txt = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
+                    raise AppError("UPSTREAM_GEMINI_ERROR", f"Gemini HTTP {resp.status_code}: {err_txt}", 502)
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    raw = line[5:].strip()
+                    if not raw:
+                        continue
+                    try:
+                        chunk = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    for cand in chunk.get("candidates") or []:
+                        for part in (cand.get("content") or {}).get("parts") or []:
+                            if part.get("text"):
+                                yield LlmStreamEvent(kind="text_delta", text=str(part["text"]))
+                    um = chunk.get("usageMetadata")
+                    if isinstance(um, dict):
+                        usage.input_tokens = int(um.get("promptTokenCount") or usage.input_tokens)
+                        usage.cached_input_tokens = int(um.get("cachedContentTokenCount") or usage.cached_input_tokens)
+                        usage.output_tokens = int(um.get("candidatesTokenCount") or usage.output_tokens)
+        yield LlmStreamEvent(kind="usage", usage=usage)
+        yield LlmStreamEvent(kind="done")
+
+
+class _NativePlaceholderAdapter(OpenAICompatAdapter):
+    """OpenAI-compatible native direct adapter (DeepSeek / Qwen / xAI)."""
+
+    def __init__(self, provider_type: str) -> None:
+        self.provider_type = provider_type
+
+
+class MockEchoAdapter(BaseLlmAdapter):
+    """Deterministic local adapter for offline dev & automated integration tests."""
+
+    provider_type = "mock"
+
+    async def stream_chat(
+        self,
+        config: ProviderConfig,
+        messages: list[dict[str, str]],
+        *,
+        temperature: float = 0.85,
+        max_tokens: int | None = None,
+        extra_body: dict[str, Any] | None = None,
+    ) -> AsyncIterator[LlmStreamEvent]:
+        user_msg = messages[-1]["content"] if messages else ""
+        # If called by Preflight M2 JSON mode
+        if messages and "星梦内部预检器" in messages[0].get("content", ""):
+            memo = json.dumps(
+                {
+                    "intent": "承接玩家动作并保持角色服饰与知情边界",
+                    "must": ["保持当前场景连贯", "不得替玩家说话"],
+                    "must_not": ["泄露未公开私密信息"],
+                    "carry": {"保持项": ["休闲服"], "预期变化": []},
+                    "threads": [],
+                    "pacing": {"length": "中", "tension": "稳"},
+                    "speakers": ["角色"],
+                    "risks": [],
+                },
+                ensure_ascii=False,
+            )
+            yield LlmStreamEvent(kind="text_delta", text=memo)
+            yield LlmStreamEvent(
+                kind="usage",
+                usage=LlmUsage(input_tokens=320, cached_input_tokens=160, output_tokens=95),
+            )
+            yield LlmStreamEvent(kind="done")
+            return
+
+        reply = (
+            f"她抬眼看向你，指尖轻轻停在杯沿，回应着你的举动（{user_msg[:24]}）。\n\n"
+            "<details><summary>角色状态栏</summary>\n"
+            "休闲服_坐_咖啡店\n"
+            "情绪：表面平静，眼底微澜\n"
+            "<button onclick=\"Xingmeng.sendMessage('继续追问')\">继续追问</button>\n"
+            "</details>"
+        )
+        for i in range(0, len(reply), 24):
+            yield LlmStreamEvent(kind="text_delta", text=reply[i : i + 24])
+        prompt_chars = sum(len(m.get("content", "")) for m in messages)
+        est_in = max(120, prompt_chars // 2)
+        yield LlmStreamEvent(
+            kind="usage",
+            usage=LlmUsage(
+                input_tokens=est_in,
+                cached_input_tokens=int(est_in * 0.7),
+                output_tokens=max(40, len(reply) // 2),
+            ),
+        )
+        yield LlmStreamEvent(kind="done")
+
+
+class ProviderRegistry:
+    def __init__(self) -> None:
+        self._adapters: dict[str, BaseLlmAdapter] = {
+            "openai_compat": OpenAICompatAdapter(),
+            "local_openai": LocalOpenAIAdapter(),
+            "gemini_native": GeminiNativeAdapter(),
+            "anthropic_native": AnthropicNativeAdapter(),
+            "deepseek_native": _NativePlaceholderAdapter("deepseek_native"),
+            "qwen_native": _NativePlaceholderAdapter("qwen_native"),
+            "xai_native": _NativePlaceholderAdapter("xai_native"),
+            "mock": MockEchoAdapter(),
+        }
+
+    def get(self, provider_type: str) -> BaseLlmAdapter:
+        adapter = self._adapters.get(provider_type)
+        if adapter is None:
+            raise AppError("UNSUPPORTED_PROVIDER", f"不支持的 LLM 协议类型: {provider_type}", 400)
+        return adapter
+
+    def register(self, provider_type: str, adapter: BaseLlmAdapter) -> None:
+        self._adapters[provider_type] = adapter
+
+
+provider_registry = ProviderRegistry()

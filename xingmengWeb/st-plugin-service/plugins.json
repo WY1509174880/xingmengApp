@@ -1,0 +1,7 @@
+{
+  "port":18761,
+  "plugins":[
+    {"module":"./plugins/dice.mjs","routes":["GET /status","POST /roll"]},
+    {"module":"./plugins/resources.mjs","workspace":true,"routes":["GET /list"]}
+  ]
+}

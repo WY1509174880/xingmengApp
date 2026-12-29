@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>星梦零阉割创作者运行空间</title>
+  <script src="./vendor/vue.global.prod.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow-x: hidden; }
+  </style>
+</head>
+<body>
+<script>
+(() => {
+  const channel = location.hash.slice(1);
+  if (window.parent === window || !/^[a-f0-9]{16,64}$/i.test(channel)) return;
+
+  let mounted = false;
+
+  const SCRIPT_CLOSE = '</' + 'script>';
+  const BRIDGE_SNIPPET = '<script>' + `
+(() => {
+  const CHANNEL = ${JSON.stringify(channel)};
+  const post = (type, payload) => {
+    window.parent.postMessage({ xm: 1, channel: CHANNEL, type, payload }, '*');
+  };
+
+  window.Xingmeng = {
+    startStory(payload) {
+      const p = typeof payload === 'string'
+        ? { opening_text: payload, structured_fields: {} }
+        : (payload || {});
+      post('xm:start_story', p);
+    },
+    sendMessage(text, opts) {
+      post('xm:send_message', { text: String(text || ''), ...(opts || {}) });
+    },
+    triggerStageAction(action) {
+      post('xm:stage_action', action || {});
+    },
+    openImage(url, caption) {
+      post('xm:preview_image', { url: String(url || ''), caption: String(caption || '') });
+    },
+    copyText(text) {
+      post('xm:copy', { text: String(text || '') });
+    },
+    notifyResize() {
+      const h = Math.max(
+        document.documentElement ? document.documentElement.scrollHeight : 0,
+        document.body ? document.body.scrollHeight : 0
+      );
+      if (h > 0) post('xm:resize', { height: h, scrollHeight: h });
+    }
+  };
+
+  window.triggerSlash = (cmd) => {
+    const cleaned = String(cmd || '').replace(/^\\/(?:send|setinput)\\s+/i, '').replace(/\\s*\\|\\s*\\/trigger(?:\\s+await=(?:true|false))?\\s*$/i, '').trim();
+    if (cleaned) window.Xingmeng.sendMessage(cleaned);
+    return Promise.resolve('');
+  };
+  window.executeSlashCommands = window.triggerSlash;
+  window.executeSlashCommandsWithOptions = window.triggerSlash;
+  window.getCurrentMessageId = () => 0;
+  window.getLastMessageId = () => 0;
+  window.getChatMessages = () => [{ message_id: 0, role: 'assistant', message: '', data: {} }];
+  const _ev = new Map();
+  const tavern_events = { MESSAGE_RECEIVED:'message_received', MESSAGE_SENT:'message_sent', MESSAGE_UPDATED:'message_updated', MESSAGE_SWIPED:'message_swiped', CHAT_CHANGED:'chat_changed', GENERATION_ENDED:'generation_ended', WORLDINFO_UPDATED:'worldinfo_updated' };
+  const eventOn = (e, f) => { if (typeof f !== 'function') return { stop(){} }; if (!_ev.has(e)) _ev.set(e, new Set()); _ev.get(e).add(f); return { stop(){ _ev.get(e)?.delete(f); } }; };
+  const eventOnce = (e, f) => { const w = (...a) => { _ev.get(e)?.delete(w); return f(...a); }; return eventOn(e, w); };
+  const eventRemoveListener = (e, f) => _ev.get(e)?.delete(f);
+  const eventEmit = (e, ...a) => { (_ev.get(e) || []).forEach((f) => { try { f(...a); } catch {} }); };
+  let _vars = {};
+  const getVariables = () => ({ ..._vars });
+  const replaceVariables = (v) => { _vars = v && typeof v === 'object' ? { ...v } : {}; return getVariables(); };
+  const insertOrAssignVariables = (v) => { if (v && typeof v === 'object') _vars = { ..._vars, ...v }; return getVariables(); };
+  const getLorebookEntries = async () => [];
+  const getCharLorebooks = async () => ({ primary: null, additional: [] });
+  const getCurrentCharPrimaryLorebook = async () => null;
+  const substitudeMacros = (s) => String(s ?? '');
+  const toastr = { success(){}, info(){}, warning(){}, error(){} };
+  const errorCatched = (fn) => typeof fn !== 'function' ? fn : function(...a){ try { const r = fn.apply(this, a); return r && typeof r.catch === 'function' ? r.catch(()=>{}) : r; } catch {} };
+  const _zt = () => { const t = { optional:()=>t, nullable:()=>t, default:()=>t, describe:()=>t, min:()=>t, max:()=>t, int:()=>t, refine:()=>t, transform:()=>t, catch:()=>t, passthrough:()=>t, partial:()=>t, parse:(v)=>v, safeParse:(v)=>({success:true,data:v}) }; return t; };
+  if (!window.z) window.z = { object:_zt, string:_zt, number:_zt, boolean:_zt, array:_zt, record:_zt, enum:_zt, union:_zt, literal:_zt, any:_zt, unknown:_zt, coerce:{ number:_zt, string:_zt, boolean:_zt } };
+  window.errorCatched = errorCatched;
+  window.Mvu = { events: { VARIABLE_UPDATE_ENDED:'mvu_variable_update_ended', VARIABLE_UPDATE_STARTED:'mvu_variable_update_started', SINGLE_VARIABLE_UPDATED:'mvu_single_variable_updated' }, getMvuData: () => ({ stat_data: getVariables(), display_data: getVariables(), delta_data: {} }), getRecordVariable: (d, p, fb) => fb, setMvuVariable: () => true };
+  window.getTavernHelperVersion = () => '4.9.0';
+  window.EjsTemplate = { evalTemplate: (s) => String(s ?? ''), getFeatureFlags: () => ({ enabled: true }), isEnabled: () => true };
+  window.waitGlobalInitialized = async (n) => window[n] || {};
+  if (!window._) {
+    const _tp = (p) => Array.isArray(p) ? p : String(p ?? '').replace(/\\[(\\d+)\\]/g, '.$1').split('.').filter(Boolean);
+    const _g = (o, p, fb) => { if (o == null) return fb; let c = o; for (const k of _tp(p)) { if (c == null || typeof c !== 'object' || !(k in c)) return fb; c = c[k]; } return c === undefined ? fb : c; };
+    window._ = { get: _g, has: (o, p) => _g(o, p, Symbol.for('xm_u')) !== Symbol.for('xm_u'), cloneDeep: (v) => { try { return structuredClone(v); } catch { return v; } }, isEmpty: (v) => v == null || (typeof v === 'object' ? Object.keys(v).length === 0 : !String(v).length), isObject: (v) => v != null && typeof v === 'object', isPlainObject: (v) => v != null && typeof v === 'object' && !Array.isArray(v), debounce: (f, m = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), m); }; } };
+  }
+  if (!window.$) {
+    const _mk = (sel, ctx) => {
+      let els = [];
+      if (typeof sel === 'function') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => sel(_jq), { once: true }); else queueMicrotask(() => sel(_jq)); els = [document]; }
+      else if (typeof sel === 'string') { const s = sel.trim(); if (s.startsWith('<')) { const d = document.createElement('div'); d.innerHTML = s; els = [...d.childNodes]; } else { try { els = [...(ctx || document).querySelectorAll(s)]; } catch {} } }
+      else if (sel instanceof Node || sel === window) els = [sel];
+      else if (sel && typeof sel.length === 'number') els = [...sel];
+      const c = Object.assign(els, {
+        jquery:'3.7.1-xm', ready:(f)=>_mk(f), eq:(i)=>_mk(els[i]?[els[i]]:[]), first:()=>c.eq(0), last:()=>c.eq(-1),
+        each:(f)=>{ els.forEach((e,i)=>f.call(e,i,e)); return c; },
+        find:(s)=>_mk(els.flatMap((e)=>e.querySelectorAll?[...e.querySelectorAll(s)]:[])),
+        closest:(s)=>_mk(els.map((e)=>e.closest?.(s)).filter(Boolean)),
+        parent:()=>_mk(els.map((e)=>e.parentElement).filter(Boolean)),
+        children:(s)=>_mk(els.flatMap((e)=>[...(e.children||[])].filter((x)=>!s||x.matches?.(s)))),
+        siblings:(s)=>_mk(els.flatMap((e)=>[...(e.parentElement?.children||[])].filter((x)=>x!==e&&(!s||x.matches?.(s))))),
+        on:(ev,a,b)=>{ const del=typeof a==='string'&&typeof b==='function'; const fn=del?b:a; if(typeof fn!=='function')return c; els.forEach((el)=>String(ev).split(/\\s+/).forEach((t)=>el.addEventListener?.(t.split('.')[0],(e)=>{ if(del){const m=e.target?.closest?.(a); if(m&&el.contains(m))fn.call(m,e);} else fn.call(el,e); }))); return c; },
+        off:()=>c, click:(f)=>f?c.on('click',f):(els.forEach((e)=>e.click?.()),c), change:(f)=>f?c.on('change',f):c,
+        trigger:(t)=>{ els.forEach((e)=>e.dispatchEvent?.(new Event(t,{bubbles:true}))); return c; },
+        html:(v)=>v===undefined?(els[0]?.innerHTML??''):(els.forEach((e)=>{if('innerHTML'in e)e.innerHTML=String(v);}),window.Xingmeng.notifyResize(),c),
+        text:(v)=>v===undefined?els.map((e)=>e.textContent||'').join(''):(els.forEach((e)=>{e.textContent=String(v);}),c),
+        val:(v)=>v===undefined?(els[0]?.value??''):(els.forEach((e)=>{if('value'in e)e.value=String(v);}),c),
+        attr:(k,v)=>v===undefined&&typeof k==='string'?els[0]?.getAttribute?.(k):(els.forEach((e)=>e.setAttribute?.(k,String(v))),c),
+        removeAttr:(k)=>{ els.forEach((e)=>e.removeAttribute?.(k)); return c; },
+        data:(k,v)=>{ const p=String(k||'').replace(/-([a-z])/g,(_,x)=>x.toUpperCase()); return v===undefined?els[0]?.dataset?.[p]:(els.forEach((e)=>{if(e.dataset)e.dataset[p]=String(v);}),c); },
+        addClass:(x)=>{ els.forEach((e)=>e.classList?.add(...String(x).split(/\\s+/).filter(Boolean))); return c; },
+        removeClass:(x)=>{ els.forEach((e)=>e.classList?.remove(...String(x).split(/\\s+/).filter(Boolean))); return c; },
+        toggleClass:(x,f)=>{ els.forEach((e)=>String(x).split(/\\s+/).filter(Boolean).forEach((k)=>e.classList?.toggle(k,f))); return c; },
+        hasClass:(x)=>els.some((e)=>e.classList?.contains(x)),
+        css:(k,v)=>typeof k==='string'&&v===undefined?(els[0]?getComputedStyle(els[0])[k]:''):(els.forEach((e)=>{if(!e.style)return; (typeof k==='object'?Object.entries(k):[[k,v]]).forEach(([a,b])=>{e.style[a]=b;});}),c),
+        show:()=>{ els.forEach((e)=>{if(e.style)e.style.display='';}); window.Xingmeng.notifyResize(); return c; },
+        hide:()=>{ els.forEach((e)=>{if(e.style)e.style.display='none';}); window.Xingmeng.notifyResize(); return c; },
+        toggle:(f)=>{ els.forEach((e)=>{if(e.style)e.style.display=(f===undefined?getComputedStyle(e).display==='none':!!f)?'':'none';}); window.Xingmeng.notifyResize(); return c; },
+        fadeIn:()=>c.show(), fadeOut:()=>c.hide(), slideDown:()=>c.show(), slideUp:()=>c.hide(), slideToggle:()=>c.toggle(),
+        append:(x)=>{ els.forEach((e)=>{if(typeof x==='string')e.insertAdjacentHTML?.('beforeend',x);else if(x instanceof Node)e.appendChild?.(x);}); window.Xingmeng.notifyResize(); return c; },
+        remove:()=>{ els.forEach((e)=>e.remove?.()); window.Xingmeng.notifyResize(); return c; },
+        empty:()=>{ els.forEach((e)=>{if('innerHTML'in e)e.innerHTML='';}); window.Xingmeng.notifyResize(); return c; },
+      });
+      return c;
+    };
+    const _jq = Object.assign((s, c) => _mk(s, c), { fn:{}, extend:(t,...s)=>Object.assign(t||{},...s), each:(o,f)=>{ if(Array.isArray(o))o.forEach((v,i)=>f.call(v,i,v)); else if(o)Object.entries(o).forEach(([k,v])=>f.call(v,k,v)); return o; }, isArray:Array.isArray, noop:()=>{} });
+    window.$ = window.jQuery = _jq;
+  }
+  Object.assign(window, { tavern_events, eventOn, eventOnce, eventRemoveListener, eventEmit, getVariables, replaceVariables, insertOrAssignVariables, getLorebookEntries, getCharLorebooks, getCurrentCharPrimaryLorebook, substitudeMacros, substituteParams: substitudeMacros, toastr });
+  window.TavernHelper = { getVariables, replaceVariables, insertOrAssignVariables, getChatMessages: window.getChatMessages, getCurrentMessageId: window.getCurrentMessageId, getLastMessageId: window.getLastMessageId, triggerSlash: window.triggerSlash, getLorebookEntries, getCharLorebooks, getCurrentCharPrimaryLorebook, eventOn, eventOnce, eventRemoveListener, eventEmit, tavern_events, substitudeMacros };
+  window.SillyTavern = { getContext: () => ({ chat: window.getChatMessages(), characterId: 0, name1: '旅人', name2: '角色', eventSource: { on: eventOn, once: eventOnce, off: eventRemoveListener, emit: eventEmit }, event_types: tavern_events, executeSlashCommands: window.triggerSlash, substituteParams: substitudeMacros }) };
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (!d || d.xm !== 1 || d.channel !== CHANNEL) return;
+    if (d.type === 'xm:theme_change' && d.payload && d.payload.theme) {
+      document.documentElement.setAttribute('data-xm-theme', d.payload.theme);
+    }
+    if (d.type === 'xm:vars_update' && d.payload && d.payload.vars) {
+      window.__XM_VARS__ = Object.assign(window.__XM_VARS__ || {}, d.payload.vars);
+      window.dispatchEvent(new CustomEvent('xm:vars', { detail: window.__XM_VARS__ }));
+    }
+  });
+
+  let raf = 0;
+  const scheduleResize = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      window.Xingmeng.notifyResize();
+    });
+  };
+  const bindObservers = () => {
+    if (!document.body) return;
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(scheduleResize).observe(document.body);
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      new MutationObserver(scheduleResize).observe(document.body, {
+        childList: true, subtree: true, attributes: true
+      });
+    }
+    scheduleResize();
+  };
+  if (document.body) {
+    bindObservers();
+  } else {
+    window.addEventListener('DOMContentLoaded', bindObservers, { once: true });
+  }
+  window.addEventListener('load', scheduleResize);
+  setTimeout(scheduleResize, 60);
+  setTimeout(scheduleResize, 240);
+})();
+` + SCRIPT_CLOSE;
+
+  window.addEventListener('message', (ev) => {
+    const d = ev.data;
+    if (mounted || !d || d.xm !== 1 || d.channel !== channel || d.type !== 'xm:mount') return;
+    if (typeof d.html !== 'string') return;
+    mounted = true;
+
+    const theme = d.theme === 'light' ? 'light' : 'dark';
+    const rawHtml = d.html;
+    let doc;
+    if (/<html[\s>]/i.test(rawHtml)) {
+      doc = /<head[\s>]/i.test(rawHtml)
+        ? rawHtml.replace(/<head([^>]*)>/i, `<head$1>${BRIDGE_SNIPPET}`)
+        : rawHtml.replace(/<html([^>]*)>/i, `<html$1><head>${BRIDGE_SNIPPET}</head>`);
+    } else {
+      doc = `<!doctype html><html lang="zh-CN" data-xm-theme="${theme}"><head><meta charset="utf-8">${BRIDGE_SNIPPET}</head><body>${rawHtml}</body></html>`;
+    }
+
+    document.open();
+    document.write(doc);
+    document.close();
+  });
+
+  window.parent.postMessage({ xm: 1, channel, type: 'xm:ready' }, '*');
+})();
+</script>
+</body>
+</html>

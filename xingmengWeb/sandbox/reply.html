@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>星梦跨源零阉割回复沙箱</title>
+  <script src="./vendor/vue.global.prod.js"></script>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; }
+    #card-inner { display: block; width: 100%; border: 0; background: transparent; overflow: hidden; }
+  </style>
+</head>
+<body>
+<iframe id="card-inner" scrolling="no" title="角色回复内容"></iframe>
+<script>
+(() => {
+  const channel = location.hash.slice(1);
+  if (window.parent === window || !channel) return;
+  const hostWin = window.parent;
+  const postHost = (type, payload) => hostWin.postMessage({ xm: 1, channel, type, payload }, '*');
+
+  const inner = document.getElementById('card-inner');
+  let worldbook = [];
+  let messageId = 0;
+  let rawMessage = '';
+  let frameVars = {};
+  const evMap = new Map();
+
+  // --- Full SillyTavern / TavernHelper / EjsTemplate / Mvu / Lodash / Zod parent host shim (isolated on sandbox origin!) ---
+  const tavern_events = {
+    MESSAGE_RECEIVED: 'message_received', MESSAGE_SENT: 'message_sent',
+    MESSAGE_UPDATED: 'message_updated', MESSAGE_SWIPED: 'message_swiped',
+    CHAT_CHANGED: 'chat_changed', GENERATION_ENDED: 'generation_ended',
+    GENERATION_STARTED: 'generation_started', WORLDINFO_UPDATED: 'worldinfo_updated',
+  };
+  const eventOn = (ev, fn) => {
+    if (typeof fn !== 'function') return { stop() {} };
+    if (!evMap.has(ev)) evMap.set(ev, new Set());
+    evMap.get(ev).add(fn);
+    return { stop() { evMap.get(ev)?.delete(fn); } };
+  };
+  const eventOnce = (ev, fn) => {
+    if (typeof fn !== 'function') return { stop() {} };
+    const w = (...a) => { evMap.get(ev)?.delete(w); return fn(...a); };
+    return eventOn(ev, w);
+  };
+  const eventRemoveListener = (ev, fn) => evMap.get(ev)?.delete(fn);
+  const eventEmit = (ev, ...a) => { const s = evMap.get(ev); if (s) for (const fn of [...s]) { try { fn(...a); } catch {} } };
+
+  const getVariables = () => ({ ...frameVars });
+  const replaceVariables = (v) => { frameVars = v && typeof v === 'object' ? { ...v } : {}; return getVariables(); };
+  const insertOrAssignVariables = (v) => { if (v && typeof v === 'object') frameVars = { ...frameVars, ...v }; return getVariables(); };
+  const deleteVariable = (k) => { if (k in frameVars) delete frameVars[k]; return getVariables(); };
+  const getAllVariables = () => getVariables();
+
+  const getLorebookEntries = async () => worldbook;
+  const getWorldbook = async () => worldbook;
+  const getCharLorebooks = async () => ({ primary: 'character_book', additional: [] });
+  const getCurrentCharPrimaryLorebook = async () => 'character_book';
+  const getLorebookSettings = async () => ({});
+  const setLorebookEntries = async () => true;
+  const createLorebookEntries = async () => [];
+  const deleteLorebookEntries = async () => true;
+  const setChatMessage = async () => true;
+  const getCurrentMessageId = () => messageId;
+  const getLastMessageId = () => messageId;
+  const getChatMessages = (id) => (
+    id === undefined || id === -1 || String(id) === String(messageId) || String(id).includes('lastMessageId')
+      ? [{ message_id: messageId, role: 'assistant', message: rawMessage, data: {} }]
+      : []
+  );
+
+  const triggerSlash = (cmd) => {
+    const line = String(cmd || '').trim();
+    const value = line
+      .replace(/^\/(?:send|setinput)\s+/i, '')
+      .replace(/\s*\|\s*\/trigger(?:\s+await=(?:true|false))?\s*$/i, '')
+      .replace(/\\\|/g, '|')
+      .trim();
+    if (!value) return Promise.resolve('');
+    if (/^\/setinput\s+/i.test(line)) postHost('xm:fill', { text: value });
+    else if (!line.startsWith('/') || /^\/send\s+/i.test(line)) postHost('xm:send_message', { text: value });
+    return Promise.resolve('');
+  };
+
+  const substitudeMacros = (s) => String(s ?? '');
+  const toastr = { success() {}, info() {}, warning() {}, error() {} };
+  const getTavernHelperVersion = () => '4.9.0';
+  const EjsTemplate = {
+    evalTemplate: (tpl) => String(tpl ?? ''),
+    prepareContext: async () => ({}),
+    getFeatureFlags: () => ({ enabled: true, ejs_enabled: true }),
+    isEnabled: () => true,
+  };
+  const Mvu = {
+    events: {
+      VARIABLE_UPDATE_ENDED: 'mvu_variable_update_ended',
+      VARIABLE_UPDATE_STARTED: 'mvu_variable_update_started',
+      SINGLE_VARIABLE_UPDATED: 'mvu_single_variable_updated',
+    },
+    getMvuData: () => ({ stat_data: getVariables(), display_data: getVariables(), delta_data: {} }),
+    getRecordVariable: (data, path, fallback) => {
+      try {
+        let cur = data?.stat_data ?? data;
+        for (const k of String(path || '').split('.')) {
+          if (cur == null || typeof cur !== 'object') return fallback;
+          cur = cur[k];
+        }
+        return cur === undefined ? fallback : cur;
+      } catch { return fallback; }
+    },
+    setMvuVariable: () => true,
+  };
+  const errorCatched = (fn) => typeof fn !== 'function' ? fn : function(...a) {
+    try { const r = fn.apply(this, a); return r && typeof r.catch === 'function' ? r.catch((e) => console.warn('[xm-card]', e)) : r; }
+    catch (e) { console.warn('[xm-card]', e); }
+  };
+  const waitGlobalInitialized = async (name) => window[name] || {};
+
+  const TavernHelper = {
+    getTavernHelperVersion, getVariables, replaceVariables, insertOrAssignVariables, deleteVariable, getAllVariables,
+    getChatMessages, getCurrentMessageId, getLastMessageId, setChatMessage, triggerSlash,
+    getLorebookEntries, getWorldbook, getCharLorebooks, getCurrentCharPrimaryLorebook, getLorebookSettings,
+    setLorebookEntries, createLorebookEntries, deleteLorebookEntries,
+    eventOn, eventOnce, eventRemoveListener, eventEmit, tavern_events, substitudeMacros, errorCatched,
+  };
+  const SillyTavern = {
+    getContext: () => ({
+      chat: getChatMessages(), characterId: 0, name1: '旅人', name2: '角色',
+      extensionSettings: {
+        prompt_template: { enabled: true },
+        'ST-Prompt-Template': { enabled: true },
+        EjsTemplate: { enabled: true },
+      },
+      eventSource: { on: eventOn, once: eventOnce, off: eventRemoveListener, emit: eventEmit },
+      event_types: tavern_events,
+      executeSlashCommands: triggerSlash,
+      substituteParams: substitudeMacros,
+    }),
+  };
+
+  Object.assign(window, {
+    TavernHelper, SillyTavern, EjsTemplate, Mvu, getTavernHelperVersion,
+    errorCatched, waitGlobalInitialized, toastr, substitudeMacros, substituteParams: substitudeMacros,
+    tavern_events, eventOn, eventOnce, eventRemoveListener, eventEmit,
+    getVariables, replaceVariables, insertOrAssignVariables, deleteVariable, getAllVariables,
+    getLorebookEntries, getWorldbook, getCharLorebooks, getCurrentCharPrimaryLorebook, getLorebookSettings,
+    setLorebookEntries, createLorebookEntries, deleteLorebookEntries,
+    getChatMessages, getCurrentMessageId, getLastMessageId, setChatMessage,
+    triggerSlash, executeSlashCommands: triggerSlash, executeSlashCommandsWithOptions: triggerSlash,
+  });
+
+  // Listen for messages from main host (ReplyFrame.vue) and from inner card iframe
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.xm !== 1 || d.channel !== channel) return;
+    if (e.source === hostWin) {
+      if (d.type === 'xm:mount') {
+        const p = d.payload || {};
+        worldbook = Array.isArray(p.worldbook) ? p.worldbook : [];
+        messageId = Number(p.index || 0);
+        rawMessage = String(p.raw || '');
+        if (p.minHeight) inner.style.height = p.minHeight + 'px';
+        inner.srcdoc = String(p.doc || '');
+      } else if (d.type === 'xm:theme_change') {
+        inner.contentWindow?.postMessage(d, '*');
+      }
+    } else if (e.source === inner.contentWindow) {
+      if (d.type === 'xm:resize' && Number.isFinite(d.payload?.height)) {
+        const h = Math.max(24, Math.ceil(d.payload.height));
+        inner.style.height = h + 'px';
+        postHost('xm:resize', { height: h });
+      } else {
+        postHost(d.type, d.payload);
+      }
+    }
+  });
+
+  postHost('xm:ready', {});
+})();
+</script>
+</body>
+</html>

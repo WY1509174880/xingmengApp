@@ -1,0 +1,57 @@
+
+.stage .story,body.focus .stage .story{width:min(96%,902px)}
+.stage .glass{background:linear-gradient(118deg,#1b1e33f7,#161c31ec);border:0;box-shadow:0 10px 36px #080c2226;padding:14px 30px 22px;border-radius:5px 21px 21px 21px}
+.stage .by{margin:0;gap:8px}.by .think{width:auto;color:#b7bcd1;font-size:12px;padding:4px 8px}.by .think:hover,.by .think[aria-expanded=true]{color:var(--gold)}
+.stage .mine .say{background:linear-gradient(115deg,#474965ef,#303954f5);border:0}
+.stage .dock{padding:8px 16px 10px;margin-bottom:14px;border-radius:18px;border:1px solid #ffe1be35;box-shadow:0 15px 40px #080b2150;background:#171b30f9}
+.stage .dock .bar{margin:0;padding:0;height:34px}
+.stage .dock .write{background:none;border:0;padding:5px 0 0;gap:15px;margin:0}
+.stage .dock .write textarea{font-size:16px;padding:3px 5px}
+.stage .write button{height:38px;border-radius:13px}
+.stage .bar .modelpick{background:none;border:0;padding-left:5px}
+.stage .stream{padding-bottom:12px;overflow-anchor:none}
+.stage #rail{border:none;background:#171c32df;padding:9px 6px;border-radius:32px}
+.stage #rail button{color:#ecebf5;font-size:12px}
+.stage #rail button:hover,.stage #rail button.active{background:#ffdab21a;color:var(--gold)}
+.stage #shelf{background:linear-gradient(160deg,#252039eb,#10182df5)}
+.stage .shorts .item{padding-block:10px}
+.stage .quick{margin-top:8px}
+.stage .tools button{min-width:34px}
+.stage .tools .samples{width:auto;padding-inline:10px;font-size:13px;color:#ffdead;gap:6px}
+.stage .tabs{display:none!important}
+.stage.open .mask{display:none}
+.b1 .stage.open .workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(345px,28vw,460px);padding:0 16px}
+.stage.open .workspace #shelf,.stage.open .workspace #rail{display:none}
+.stage.open .workspace .story{grid-column:1;grid-row:1}
+.stage.open .workspace aside{display:block;position:relative;grid-column:2;grid-row:1;inset:auto;width:100%;max-height:none;height:auto;align-self:stretch;margin:14px 0;box-shadow:0 15px 45px #090d2440;border:0;border-radius:18px;background:#161c32fa}
+.stage.open .workspace .banner{height:130px}
+@media(min-width:1620px){
+.b1:not(.noShelf) .stage.open .workspace{grid-template-columns:270px minmax(0,1fr) min(26vw,460px);padding-left:0}
+.b1:not(.noShelf) .stage.open #shelf{display:flex}
+.b1:not(.noShelf) .stage.open .workspace .story{grid-column:2}
+.b1:not(.noShelf) .stage.open .workspace aside{grid-column:3}
+}
+@media(max-width:1190px){.stage.open .actions button svg,.stage.open .jump span{display:none}.stage.open .glass{padding-inline:17px}.stage.open .actions button{font-size:12px}}
+.module .fix{margin-left:auto;font-size:12px;color:#ead4ae;padding:5px 9px}
+.stage .module .fix.on{background:#ffdbac18;border-radius:9px}
+.stage .module .fix+button{margin-left:5px}
+#panel .discard{margin-top:12px;color:#d4bdad}
+.by button:focus-visible,button:focus-visible{outline:2px solid #ffdaad}
+
+.stage.open .workspace .banner{width:100%;aspect-ratio:auto;background-size:cover}
+.stage.trial[hidden]{display:none}
+.stage.trial{position:fixed;inset:0;z-index:40}
+.trial .select12{grid-column:1;background:linear-gradient(#17182dec,#10182df5);padding:35px 18px;overflow:auto}
+.trial .select12 p{margin:0 12px 24px;letter-spacing:2px;color:var(--gold)}
+.trial .select12 button{justify-content:flex-start;width:100%;text-align:left;font-size:15px;padding:18px 12px;gap:14px;border-radius:12px}
+.trial .select12 button.picked{color:var(--gold);background:#ffdbac15}
+.trial .select12 div{margin:30px 12px;font-size:13px;line-height:2;color:#b6bace}
+.trial small{color:#bbc2d8}.trial .back12{gap:9px;color:var(--gold)}
+.trial iframe{width:100%;border:0;height:210px;margin-top:12px;display:block}
+.trial .badge12{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:50%;background:#202138;color:#ffe6b9;border:1px solid #ffe6b997}
+.trial .glass{flex:1;min-width:0;overflow:hidden}
+.trial .story{height:100%;display:flex;flex-direction:column;min-height:0}
+.trial .story .stream{flex:1;overflow:auto}
+body.focus .stage.trial .workspace{display:grid}
+
+.trial .contrast{color:var(--gold);font-size:13px;padding:9px 13px;border-radius:18px;background:#ffdaac12}.trial .contrast:hover{background:#ffdaac22}.trial iframe{border-radius:10px}

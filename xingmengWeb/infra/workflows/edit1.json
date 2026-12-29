@@ -1,0 +1,9 @@
+{
+  "label": "Qwen Image 2.1 单图角色一致性编辑",
+  "operation": "edit",
+  "referenceCount": 1,
+  "size": "1024x1024",
+  "timeoutSec": 900,
+  "queueSec": 1800,
+  "loraChoices": []
+}
