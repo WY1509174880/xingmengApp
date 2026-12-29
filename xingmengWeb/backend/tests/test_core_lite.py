@@ -14,6 +14,55 @@ from tests.test_core_v2 import book, build, fact, turn
 from tests.test_core_v2_api import ROOT, start
 
 
+@pytest.mark.parametrize("total,output", [(125, 25), (None, 25), (135, 35), (999, 25)])
+def test_lite_completion_usage(total, output):
+    from app.modules.ai.providers import _chat_usage
+    u = _chat_usage(dict(prompt_tokens=100, completion_tokens=25, total_tokens=total,
+                         prompt_cache_hit_tokens=54, completion_tokens_details={"reasoning_tokens": 10}))
+    assert u.cached_input_tokens == 54 and u.output_tokens == output
+    assert u.reasoning_tokens == 10 and u.reported_completion == 25
+    assert u.reported_total == total
+
+
+@pytest.mark.asyncio
+async def test_lite_reasoning_is_a_breakdown(db_session):
+    from decimal import Decimal
+    from app.modules.billing.service import quote_usage
+    args = dict(user_id=uuid.uuid4(), model_key="uncatalogued", input_tokens=1000,
+                cached_input_tokens=200, output_tokens=300)
+    normal = await quote_usage(db_session, **args)
+    assert normal == Decimal("0.1750")
+    assert await quote_usage(db_session, **args, reasoning_tokens=180) == normal
+
+
+def test_lite_block_window_and_depth(monkeypatch):
+    monkeypatch.setattr(get_settings(), "memory_block_fold_k", 8)
+    h = [turn(i, str(i), "user" if i % 2 else "assistant") for i in range(105)]
+    row = book(content="pin", is_constant=True,
+               st_options={"index": 0, "fields": {"extensions": {"position": 4, "depth": 3}}})
+    for n in range(31, 100, 2):
+        ctx = build(h[:n], books=[row], lite=True)
+        a = ctx.memory_trace["core_v2"]["audit"]
+        first = a["first_index"]
+        assert first == (0 if n < 40 else (n-32)//8 * 8 + 1)
+        assert 31 <= ctx.memory_trace["window"] <= 39
+        assert ctx.messages[-4]["content"] == "pin"
+        assert [m["content"] for m in ctx.messages if m["content"].isdigit()] == list(map(str, range(first,n)))
+    for kwargs in [dict(lite=False),dict(lite=True, cache_strategy="recall_first")]:
+        assert build(h, **kwargs).memory_trace["window"] == 32
+    assert build(h, lite=True, isolated=True).memory_trace["window"] == 0
+
+
+def test_optional_status_preset_only_in_post():
+    mod = NS(mod_type="preset", config_json={"post":"按作者格式校对"})
+    pre, checks = stories._mod_instructions([mod])
+    assert not pre and not checks
+    ctx = build([], "测试", lite=True, prompt_mods=[mod, mod])
+    assert str(ctx.messages).count("按作者格式校对") == 1
+    assert ctx.messages[-1] == {"role":"system","content":"按作者格式校对"}
+    assert "按作者格式校对" not in str(build([], "测试", lite=True).messages)
+
+
 def test_lite_chronology_and_variables():
     raw = "<details><summary>人物记忆</summary>旧码头</details>"
     next_raw = "<details><summary>人物记忆</summary>晴空港</details>"

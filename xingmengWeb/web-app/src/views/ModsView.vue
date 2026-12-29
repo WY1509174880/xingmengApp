@@ -24,7 +24,16 @@ const modTypeChoices = [
 
 ]
 
+const postHistory = ref(false)
 const starterTemplates = [
+  {
+    label: '状态栏格式优化',
+    name: '状态栏格式优化',
+    mod_type: 'preset',
+    description: '按原卡模板核对字段、分隔符与标签，减少短回复漏栏。无需额外模型请求。',
+    post: true,
+    prompt: '状态栏校对：先为本轮满足触发条件的作者栏位预留篇幅。正文简短也须完整输出规定的表头、字段、列表与收尾，逐字保留标签内的空格、大小写、分隔符和闭合标签。严格按原模板位置各输出一次，不用省略号或“同上”替代，不把示例值当现状。只更新发生变化的内容，状态栏是玩家视图，不代表人物知情。没有要求的栏位不新增，不输出校对过程。',
+  },
   {
     label: '细腻心理描写',
     name: '细腻心理与微表情增强',
@@ -49,6 +58,7 @@ const starterTemplates = [
 ]
 
 function applyTemplate(tpl: (typeof starterTemplates)[number]) {
+  postHistory.value = !!tpl.post
   form.value = {
     name: tpl.name,
     mod_type: tpl.mod_type,
@@ -88,11 +98,12 @@ async function createMod() {
       name: form.value.name.trim(),
       mod_type: form.value.mod_type,
       description: form.value.description.trim() || form.value.prompt.slice(0, 80),
-      config_json: form.value.mod_type==='regex'&&rule?{description:form.value.description,find_regex:rule[1],replace_string:rule[2].replace(/^"|"$/g,'')}:{description:form.value.description,prompt:form.value.prompt},
+      config_json: form.value.mod_type==='regex'&&rule?{description:form.value.description,find_regex:rule[1],replace_string:rule[2].replace(/^"|"$/g,'')}:{description:form.value.description,[postHistory.value ? 'post' : 'prompt']:form.value.prompt},
     })
     const r = await api.listMods()
     appStore.mods = r.items || []
     form.value = { name: '', mod_type: 'preset', description: '', prompt: '' }
+    postHistory.value = false
     showCreate.value = false
     showToast('自定义 MOD 已发布上线')
   } catch (e: any) {
@@ -221,6 +232,10 @@ async function createMod() {
             ></textarea>
           </label>
 
+          <label v-if="form.mod_type === 'preset'" class="mod-timing">
+            <input type="checkbox" v-model="postHistory" />
+            在对话历史后提示模型，适合校对输出格式
+          </label>
           <div class="com-modal-foot">
             <button class="com-btn-ghost" type="button" @click="showCreate = false">取消</button>
             <button class="com-btn-primary" type="button" :disabled="saving" @click="createMod">
@@ -232,3 +247,8 @@ async function createMod() {
     </Teleport>
   </main>
 </template>
+
+<style scoped>
+.mod-timing { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.mod-timing input { width: 16px; height: 16px; flex: none; accent-color: var(--xm-shine); }
+</style>

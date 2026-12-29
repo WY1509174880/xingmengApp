@@ -258,7 +258,8 @@ async def quote_usage(db: AsyncSession, *, user_id: uuid.UUID, model_key: str, i
         cost = (
             (Decimal(uncached_in) / Decimal(1000)) * p_in
             + (Decimal(cached_input_tokens) / Decimal(1000)) * p_cached
-            + (Decimal(output_tokens + reasoning_tokens) / Decimal(1000)) * p_out
+            # output_tokens includes reasoning. Keep the breakdown for the ledger only.
+            + (Decimal(output_tokens) / Decimal(1000)) * p_out
             + (Decimal(preflight_input_tokens) / Decimal(1000)) * Decimal("0.0200")
             + (Decimal(preflight_output_tokens) / Decimal(1000)) * Decimal("0.0600")
         )

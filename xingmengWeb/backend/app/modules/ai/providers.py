@@ -20,7 +20,26 @@ class LlmUsage:
     input_tokens: int = 0
     cached_input_tokens: int = 0
     output_tokens: int = 0
-    reasoning_tokens: int = 0
+    reasoning_tokens: int = 0  # Breakdown of output_tokens, never additive.
+    reported_total: int | None = None
+    reported_completion: int | None = None
+
+
+def _chat_usage(raw: dict) -> LlmUsage:
+    """Normalize OpenAI-compatible usage. Some relays return separate reasoning."""
+    prompt = max(0, int(raw.get("prompt_tokens") or 0))
+    cached = int((raw.get("prompt_tokens_details") or {}).get("cached_tokens")
+                 or raw.get("prompt_cache_hit_tokens") or 0)
+    completion = max(0, int(raw.get("completion_tokens") or 0))
+    reasoning = max(0, int((raw.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0))
+    total = int(raw["total_tokens"]) if raw.get("total_tokens") is not None else None
+    # Only an explicit, reconcilable total warrants adding a separate component.
+    output = completion
+    if reasoning and total == prompt + completion + reasoning:
+        output += reasoning
+    return LlmUsage(input_tokens=prompt, cached_input_tokens=max(0, min(prompt, cached)),
+                    output_tokens=output, reasoning_tokens=reasoning,
+                    reported_total=total, reported_completion=completion)
 
 
 @dataclass
@@ -235,23 +254,7 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     # Usage chunk (OpenAI / DeepSeek / Gemini relay variants)
                     raw_usage = chunk.get("usage")
                     if isinstance(raw_usage, dict):
-                        prompt_details = raw_usage.get("prompt_tokens_details") or {}
-                        comp_details = raw_usage.get("completion_tokens_details") or {}
-                        cached = int(
-                            prompt_details.get("cached_tokens")
-                            or raw_usage.get("prompt_cache_hit_tokens")
-                            or 0
-                        )
-                        reasoning_t = int(comp_details.get("reasoning_tokens") or 0)
-                        yield LlmStreamEvent(
-                            kind="usage",
-                            usage=LlmUsage(
-                                input_tokens=int(raw_usage.get("prompt_tokens") or 0),
-                                cached_input_tokens=cached,
-                                output_tokens=int(raw_usage.get("completion_tokens") or 0),
-                                reasoning_tokens=reasoning_t,
-                            ),
-                        )
+                        yield LlmStreamEvent(kind="usage", usage=_chat_usage(raw_usage))
 
                     choices = chunk.get("choices") or []
                     if not choices:

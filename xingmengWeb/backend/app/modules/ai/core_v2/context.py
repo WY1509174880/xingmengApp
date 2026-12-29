@@ -257,7 +257,16 @@ def compose(
         # this call, never across accounts or across model configurations.
         from functools import lru_cache
         count = lru_cache(maxsize=512)(count)
-    window = history[-4 * max(4, get_settings().memory_block_fold_k) :]
+    size = 4 * max(4, get_settings().memory_block_fold_k)
+    # Advance in whole blocks so successive requests share a history prefix.
+    # Leave ST depth positions, order and roles relative to the latest input intact.
+    step = 8 if lite and cache_strategy == "cost_first" else 1
+    start = max(0, len(history) - size)
+    start -= start % step
+    if step > 1 and start and history[start][0].role != "user":
+        start += 1
+    window = history[start:]
+    initial_size = len(window)
     limit = 12
     while True:
         recent = "" if lite else "\n".join(m["content"] for t, m in window)
@@ -307,6 +316,10 @@ def compose(
                 f"输入超过模型上限，请精简{max(sections, key=sections.get)}或选择更长上下文的模型",
                 413,
             )
+    if lite:
+        audit.update(history_available=len(history), window_dropped=len(history) - len(window),
+                     first_index=window[0][0].turn_index if window else None,
+                     window_step=step, fit_dropped=initial_size - len(window))
     trace = dict(
         provider=layout,
         isolated=isolated,
