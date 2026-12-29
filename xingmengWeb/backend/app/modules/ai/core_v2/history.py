@@ -86,12 +86,19 @@ def extract(text, latest, depth=0):
     return _MARKERS.sub(capture, _MARKED.sub(capture, "".join(parts)))
 
 
-def project(turns, clean, keep, *, lite=False):
+# Reserved markup of the opt-in rolling note. Never match ordinary ST panels.
+_RECAP = re.compile(r"""<details\s+data-xm-recap=["']1["']\s*>[^<]*<summary>[^<]*</summary>[^<]{1,2048}</details>""", re.I)
+
+
+def project(turns, clean, keep, *, lite=False, recap=False):
     recent = set(t.id for t in [x for x in turns if x.role != "user"][-keep:]) if keep else set()
     latest = {}
     messages = []
     scan = []
-    for i, t in enumerate(turns):
+    seen_recap = False
+    # For this MOD only, scan newest first to retain one complete note.
+    for i in (reversed(range(len(turns))) if recap else range(len(turns))):
+        t = turns[i]
         user = t.role == "user"
         depth = len(turns) - i
         text = clean(t.raw_content or t.narrative_text or "", 1 if user else 2, depth)
@@ -100,10 +107,19 @@ def project(turns, clean, keep, *, lite=False):
             if not lite:
                 text = extract(text, latest)
         scan_text = scan_copy(text) if lite and not user else text
+        if recap and not user and "data-xm-recap" in text:
+            scan_text = _RECAP.sub("", scan_text)
+            if seen_recap:
+                text = _RECAP.sub("", text)
+            elif _RECAP.search(text):
+                seen_recap = True
         scan.append(copy_turn(t, plain(scan_text)))
         if not user and t.id not in recent:
             text = plain(text)
         if text.strip():
             messages.append((t, dict(role="user" if user else "assistant", content=text.strip())))
     archive = "\n".join(f"{k}：{v}" for k, v in latest.items() if v)
+    if recap:
+        messages.reverse()
+        scan.reverse()
     return messages, archive, scan

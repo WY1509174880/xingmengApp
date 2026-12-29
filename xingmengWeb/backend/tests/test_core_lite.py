@@ -44,12 +44,12 @@ def test_lite_block_window_and_depth(monkeypatch):
         ctx = build(h[:n], books=[row], lite=True)
         a = ctx.memory_trace["core_v2"]["audit"]
         first = a["first_index"]
-        assert first == (0 if n < 40 else (n-32)//8 * 8 + 1)
-        assert 31 <= ctx.memory_trace["window"] <= 39
+        assert first == 0
+        assert ctx.memory_trace["window"] == n
         assert ctx.messages[-4]["content"] == "pin"
         assert [m["content"] for m in ctx.messages if m["content"].isdigit()] == list(map(str, range(first,n)))
-    for kwargs in [dict(lite=False),dict(lite=True, cache_strategy="recall_first")]:
-        assert build(h, **kwargs).memory_trace["window"] == 32
+    assert build(h, lite=False).memory_trace["window"] == 32
+    assert build(h, lite=True, cache_strategy="recall_first").memory_trace["window"] == len(h)
     assert build(h, lite=True, isolated=True).memory_trace["window"] == 0
 
 

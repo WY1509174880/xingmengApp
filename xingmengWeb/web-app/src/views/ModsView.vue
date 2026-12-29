@@ -27,6 +27,14 @@ const modTypeChoices = [
 const postHistory = ref(false)
 const starterTemplates = [
   {
+    label: '剧情记忆增强',
+    name: '剧情记忆增强',
+    mod_type: 'preset',
+    description: '适合没有自带笔记的卡。每轮附加备忘，已有记忆栏时建议关闭，避免重复。',
+    post: true,
+    prompt: '【回复格式 · 本轮必填两部分】① 角色正文，按原卡写。② 玩家专用记录，每轮都另起一行写出完整的剧情备忘 HTML。对话字数、人称、只写对白等要求仅限①，②独立于正文，置于作者规定的末尾栏之前。沿用上轮仍有效的约定、暗号原文、地点及未办事项，写清谁从哪里获知，公开结果不公开私信来源。私事不可让不知情者说出，记不清不可断言没发生。首轮从当下建立，无变化也完整重写。按下列结构输出，替换括号，不要代码围栏：\n（本轮正文）\n<details data-xm-recap="1"><summary>剧情备忘</summary>（当前事实、知情人及来源，180字内纯文本）</details>',
+  },
+  {
     label: '状态栏格式优化',
     name: '状态栏格式优化',
     mod_type: 'preset',

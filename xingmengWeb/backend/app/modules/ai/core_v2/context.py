@@ -174,7 +174,12 @@ def compose(
     mods = getattr(card, "regex_mods", ()) if prompt_mods is None else prompt_mods
     clean = wi.prompt_filter(mods)
     prompt = clean(user_input, 1, 0) or user_input
-    history, archive, scan = project(turn_chain, clean, keep, lite=lite)
+    recap = lite and any(
+        getattr(m, "mod_type", None) == "preset" and isinstance(m.config_json, dict)
+        and 'data-xm-recap' in str(m.config_json.get("post") or m.config_json.get("prompt") or "")
+        for m in mods
+    )
+    history, archive, scan = project(turn_chain, clean, keep, lite=lite, recap=recap)
     state = initial(rows)
     # Hidden ST turns still carry committed variable operations.
     for t in turn_chain if state_chain is None else state_chain:
@@ -258,14 +263,10 @@ def compose(
         from functools import lru_cache
         count = lru_cache(maxsize=512)(count)
     size = 4 * max(4, get_settings().memory_block_fold_k)
-    # Advance in whole blocks so successive requests share a history prefix.
-    # Leave ST depth positions, order and roles relative to the latest input intact.
+    # Lite keeps the entire visible branch until the assembled prompt needs trimming.
+    # Depth entries, card text, checks and the current input are never sacrificed.
     step = 8 if lite and cache_strategy == "cost_first" else 1
-    start = max(0, len(history) - size)
-    start -= start % step
-    if step > 1 and start and history[start][0].role != "user":
-        start += 1
-    window = history[start:]
+    window = history if lite else history[-size:]
     initial_size = len(window)
     limit = 12
     while True:
@@ -304,9 +305,29 @@ def compose(
         layout, sent = _provider(messages, provider_type)
         total = sum(count(m["content"]) + count(m["role"]) + 4 for m in sent) + 3
         reserve = 2048 if provider_type == "anthropic_native" else min(512, context_window // 8)
+        if lite:
+            reserve = max(reserve, min(4096, context_window // 8))
         if total + reserve <= context_window:
             break
-        if len(window) > 2:
+        if lite and window:
+            # Skip the estimated excess in one pass. Avoid bisecting a user/reply
+            # pair, or dropping another large scene just to align the cache.
+            excess = total + reserve - context_window
+            cut_at = 0
+            while excess > 0 and cut_at < len(window):
+                msg = window[cut_at][1]
+                excess -= count(msg["content"]) + count(msg["role"]) + 4
+                cut_at += 1
+            if step > 1:
+                boundary = cut_at + (-cut_at % step)
+                if boundary + step <= len(window) and sum(
+                    count(m["content"]) for _, m in window[cut_at:boundary]
+                ) <= context_window // 16:
+                    cut_at = boundary
+            if cut_at < len(window) and window[cut_at - 1][0].role == "user" and window[cut_at][0].role == "assistant":
+                cut_at += 1
+            window = window[cut_at:]
+        elif len(window) > 2:
             window = window[2 if window[0][0].role == "user" else 1 :]
         elif limit and not lite:
             limit = 0
@@ -319,7 +340,8 @@ def compose(
     if lite:
         audit.update(history_available=len(history), window_dropped=len(history) - len(window),
                      first_index=window[0][0].turn_index if window else None,
-                     window_step=step, fit_dropped=initial_size - len(window))
+                     window_step=step, fit_dropped=initial_size - len(window),
+                     reserved_output=reserve, recap_enabled=recap)
     trace = dict(
         provider=layout,
         isolated=isolated,

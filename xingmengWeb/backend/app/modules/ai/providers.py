@@ -49,6 +49,7 @@ class LlmStreamEvent:
     usage: LlmUsage | None = None
     error_code: str | None = None
     error_message: str | None = None
+    retryable: bool = False
 
 
 @dataclass
@@ -234,21 +235,28 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     yield LlmStreamEvent(
                         kind="error",
                         error_code="MODEL_UNAVAILABLE",
-                        error_message=f"上游返回 HTTP {resp.status_code}: {body}",
+                        error_message=(f"上游返回 HTTP {resp.status_code}" if timing is not None
+                                       else f"上游返回 HTTP {resp.status_code}: {body}"),
+                        retryable=resp.status_code in (408, 500, 502, 503, 504),
                     )
                     return
 
+                finished = False
                 async for line in resp.aiter_lines():
                     if not line or not line.startswith("data:"):
                         continue
                     data_str = line[5:].strip()
                     if data_str == "[DONE]":
+                        finished = True
                         break
                     try:
                         chunk = json.loads(data_str)
                     except json.JSONDecodeError:
                         continue
 
+                    if timing is not None and chunk.get("error"):
+                        yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE", error_message="上游生成失败")
+                        return
                     if timing is not None and "first_event_ms" not in timing:
                         timing["first_event_ms"] = round((time.perf_counter() - start) * 1000)
                     # Usage chunk (OpenAI / DeepSeek / Gemini relay variants)
@@ -259,6 +267,11 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     choices = chunk.get("choices") or []
                     if not choices:
                         continue
+                    if timing is not None and choices[0].get("finish_reason"):
+                        if choices[0]["finish_reason"] in ("length", "content_filter", "error", "insufficient_system_resource"):
+                            yield LlmStreamEvent("error", error_code="MODEL_INCOMPLETE", error_message="模型未能生成完整回复")
+                            return
+                        finished = True
                     delta = choices[0].get("delta") or {}
                     reasoning = delta.get("reasoning_content") or delta.get("reasoning")
                     if isinstance(reasoning, str) and reasoning:
@@ -267,7 +280,15 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     if isinstance(content, str) and content:
                         yield LlmStreamEvent(kind="text_delta", text=content)
 
+        if timing is not None and not finished:
+            yield _interrupted()
+            return
         yield LlmStreamEvent(kind="done")
+
+
+def _interrupted():
+    return LlmStreamEvent("error", error_code="MODEL_INTERRUPTED", retryable=True,
+                          error_message="上游连接提前结束，原对话已保留")
 
 
 class LocalOpenAIAdapter(OpenAICompatAdapter):
@@ -345,8 +366,14 @@ class AnthropicNativeAdapter(BaseLlmAdapter):
         ) as client:
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
                 if resp.status_code >= 400:
+                    if config.lite_timing is not None:
+                        yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE",
+                                             retryable=resp.status_code in (408, 500, 502, 503, 504),
+                                             error_message=f"上游返回 HTTP {resp.status_code}")
+                        return
                     err_txt = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
                     raise AppError("UPSTREAM_ANTHROPIC_ERROR", f"Anthropic HTTP {resp.status_code}: {err_txt}", 502)
+                finished = False
                 async for line in resp.aiter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -358,6 +385,11 @@ class AnthropicNativeAdapter(BaseLlmAdapter):
                     except json.JSONDecodeError:
                         continue
                     ctype = chunk.get("type")
+                    if config.lite_timing is not None:
+                        if ctype == "error" or (chunk.get("delta") or {}).get("stop_reason") == "max_tokens":
+                            yield LlmStreamEvent("error", error_code="MODEL_INCOMPLETE", error_message="模型回复未完成")
+                            return
+                        finished |= ctype == "message_stop"
                     if ctype == "content_block_delta":
                         delta = chunk.get("delta") or {}
                         if delta.get("type") == "text_delta" and delta.get("text"):
@@ -371,6 +403,9 @@ class AnthropicNativeAdapter(BaseLlmAdapter):
                     elif ctype == "message_delta":
                         u = chunk.get("usage") or {}
                         usage.output_tokens = int(u.get("output_tokens") or usage.output_tokens)
+        if config.lite_timing is not None and not finished:
+            yield _interrupted()
+            return
         yield LlmStreamEvent(kind="usage", usage=usage)
         yield LlmStreamEvent(kind="done")
 
@@ -417,8 +452,14 @@ class GeminiNativeAdapter(BaseLlmAdapter):
         ) as client:
             async with client.stream("POST", url, headers={"Content-Type": "application/json", **(config.extra_headers or {})}, json=payload) as resp:
                 if resp.status_code >= 400:
+                    if config.lite_timing is not None:
+                        yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE",
+                                             retryable=resp.status_code in (408, 500, 502, 503, 504),
+                                             error_message=f"上游返回 HTTP {resp.status_code}")
+                        return
                     err_txt = (await resp.aread()).decode("utf-8", errors="ignore")[:400]
                     raise AppError("UPSTREAM_GEMINI_ERROR", f"Gemini HTTP {resp.status_code}: {err_txt}", 502)
+                finished = False
                 async for line in resp.aiter_lines():
                     if not line.startswith("data:"):
                         continue
@@ -429,7 +470,16 @@ class GeminiNativeAdapter(BaseLlmAdapter):
                         chunk = json.loads(raw)
                     except json.JSONDecodeError:
                         continue
+                    if config.lite_timing is not None and (chunk.get("error") or
+                            (chunk.get("promptFeedback") or {}).get("blockReason")):
+                        yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE", error_message="上游未完成请求")
+                        return
                     for cand in chunk.get("candidates") or []:
+                        if config.lite_timing is not None and cand.get("finishReason"):
+                            if cand["finishReason"] != "STOP":
+                                yield LlmStreamEvent("error", error_code="MODEL_INCOMPLETE", error_message="模型回复未完成")
+                                return
+                            finished = True
                         for part in (cand.get("content") or {}).get("parts") or []:
                             if part.get("text"):
                                 yield LlmStreamEvent(kind="text_delta", text=str(part["text"]))
@@ -438,6 +488,9 @@ class GeminiNativeAdapter(BaseLlmAdapter):
                         usage.input_tokens = int(um.get("promptTokenCount") or usage.input_tokens)
                         usage.cached_input_tokens = int(um.get("cachedContentTokenCount") or usage.cached_input_tokens)
                         usage.output_tokens = int(um.get("candidatesTokenCount") or usage.output_tokens)
+        if config.lite_timing is not None and not finished:
+            yield _interrupted()
+            return
         yield LlmStreamEvent(kind="usage", usage=usage)
         yield LlmStreamEvent(kind="done")
 

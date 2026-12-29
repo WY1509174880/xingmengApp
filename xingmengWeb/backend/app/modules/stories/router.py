@@ -205,6 +205,7 @@ class MemorySummaryPutReq(BaseModel):
 
 
 class ChatStreamReq(BaseModel):
+    expected_head_id: uuid.UUID | None = None
     core_protocol: int = 1
     world_overlay: WorldOverlay | None = None
     card_context: str = Field(default="", max_length=64000)
@@ -216,6 +217,7 @@ class ChatStreamReq(BaseModel):
 
 
 class RewriteReq(BaseModel):
+    expected_revision: int | None = Field(default=None, ge=1)
     core_protocol: int = 1
     instruction: str | None = None
 
@@ -263,7 +265,49 @@ class MemoryThreadPatchReq(BaseModel):
     status: str = Field(pattern="^(open|hinted|due|resolved|abandoned)$")
 
 
-async def _chat_events(adapter,cfg,messages):
+async def _chat_events(adapter, cfg, messages, *, retry=True):
+    """Retry once before text only. A failed attempt never reaches settlement."""
+    timing = getattr(cfg, "lite_timing", None)
+    if timing is None:
+        async for event in _chat_attempt(adapter, cfg, messages):
+            yield event
+        return
+
+    for attempt in (1, 2):
+        timing["attempts"] = attempt
+        started = time.monotonic()
+        written = False
+        usage = failure = None
+        async for event in _chat_attempt(adapter, cfg, messages):
+            if event.kind == "error":
+                failure = event
+                continue
+            if event.kind == "usage":
+                usage = event
+                continue
+            if event.kind == "done":
+                continue
+            if event.kind == "text_delta" and event.text.strip():
+                written = True
+            yield event
+        if not failure and written:
+            if usage:
+                yield usage
+            yield LlmStreamEvent("done")
+            return
+        failure = failure or LlmStreamEvent("error", error_code="EMPTY_REPLY", retryable=True,
+                                           error_message="模型未返回正文，原对话已保留")
+        if written or not retry or attempt == 2 or not failure.retryable:
+            yield failure
+            return
+        timing["failed_ms"] = round((time.monotonic() - started) * 1000)
+        timing.pop("first_event_ms", None)
+        logging.getLogger("uvicorn.error").warning("Lite retry before text: %s", failure.error_code)
+        yield LlmStreamEvent("retry", error_code=failure.error_code)
+        await asyncio.sleep(0.5)
+
+
+async def _chat_attempt(adapter,cfg,messages):
     """Only visible progress extends the idle deadline, not upstream keepalives."""
     iterator=adapter.stream_chat(cfg,messages)
     loop=asyncio.get_running_loop()
@@ -279,7 +323,7 @@ async def _chat_events(adapter,cfg,messages):
             yield ev
     except (httpx.HTTPError,TimeoutError) as err:
         logging.getLogger("uvicorn.error").warning("model stream interrupted: %s",type(err).__name__)
-        yield LlmStreamEvent("error",error_code="MODEL_UNAVAILABLE",error_message="模型响应超时或连接中断，原文已保留")
+        yield LlmStreamEvent("error",error_code="MODEL_UNAVAILABLE",retryable=True,error_message="模型响应超时或连接中断，原文已保留")
     finally:
         if hasattr(iterator,"aclose"):
             await iterator.aclose()
@@ -857,6 +901,10 @@ async def chat_stream(
     sess = await _get_owned_session(db, session_id, user)
     trial = generation_version(sess, body)
     lite = is_lite(sess)
+    if lite:
+        # Serialize the check and commit even across workers. A lost response
+        # must not let the same web request append to a newer branch head.
+        await db.refresh(sess, with_for_update=True)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -877,6 +925,8 @@ async def chat_stream(
 
     if sess.active_branch_id != bid:
         raise st_operations.conflict()
+    if lite and "expected_head_id" in body.model_fields_set and branch.head_turn_id != body.expected_head_id:
+        raise AppError("STALE_TURN", "当前分支已有变化，请核对最新消息", 409)
 
     stages = {}
     def checkpoint(name):
@@ -1001,6 +1051,7 @@ async def chat_stream(
 
     async def event_generator() -> AsyncIterator[str]:
         t0 = time.perf_counter()
+        nonlocal flow
         checkpoint("stream")
 
         # 1. 「剧情检查」 (Standard=zero extra LLM rule-first; Strict=M2+M4 via unified DeepSeek V4.1 Flash)
@@ -1064,7 +1115,13 @@ async def chat_stream(
         checkpoint("composed")
         upstream_start=time.perf_counter()
         first_ms=None
-        async for ev in _chat_events(adapter,provider_cfg,composed.messages):
+        async for ev in _chat_events(adapter,provider_cfg,composed.messages,retry=not is_byok):
+            if ev.kind == "retry":
+                reasoning_parts.clear()
+                raw_parts.clear()
+                flow = new_flow(card, prompt_history)
+                yield _sse("generation_retry", {"code": ev.error_code})
+                continue
             if ev.kind == "error":
                 await db.rollback()
                 yield _sse(
@@ -1206,6 +1263,10 @@ async def rewrite_turn_stream(
     sess = await _get_owned_session(db, session_id, user)
     trial = generation_version(sess, body)
     lite = is_lite(sess)
+    if lite:
+        # Serialize the check and commit even across workers. A lost response
+        # must not let the same web request append to a newer branch head.
+        await db.refresh(sess, with_for_update=True)
     await check_rate_limit(f"chat:{user.id}", max_hits=30, window_sec=60)
     card = await db.get(Card, sess.card_id)
     if card is None:
@@ -1220,6 +1281,8 @@ async def rewrite_turn_stream(
         raise not_found("可重写的 AI 回合不存在")
 
     turn = await st_operations.writable_turn(db, sess, turn_id)
+    if lite and body.expected_revision is not None and turn.revision != body.expected_revision:
+        raise AppError("STALE_TURN", "回复已更新，请刷新后再重写", 409)
     # Invalidate old derived memory, restore superseded facts, invalidate stale L4 summaries, & bump revision
     await invalidate_turn_memory(
         db,
@@ -1301,6 +1364,7 @@ async def rewrite_turn_stream(
     await db.flush()
 
     async def event_generator() -> AsyncIterator[str]:
+        nonlocal flow
         async with acquire_user_chat_lock(str(user.id)):
             prev_warnings = list(prior_chain[-2].consistency_warnings_json or []) if len(prior_chain) > 1 else []
             if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings and not trial)):
@@ -1341,7 +1405,12 @@ async def rewrite_turn_stream(
             adapter = provider_registry.get(provider_cfg.provider_type)
             raw_parts: list[str] = []
             usage = LlmUsage(input_tokens=composed.total_tokens)
-            async for ev in _chat_events(adapter,provider_cfg,composed.messages):
+            async for ev in _chat_events(adapter,provider_cfg,composed.messages,retry=not is_byok):
+                if ev.kind == "retry":
+                    raw_parts.clear()
+                    flow = new_flow(card, prompt_history)
+                    yield _sse("generation_retry", {"code": ev.error_code})
+                    continue
                 if ev.kind == "text_delta":
                     for part in flow.feed(ev.text) if flow else ({"delta": ev.text},):
                         raw_parts.append(part["delta"])

@@ -294,7 +294,7 @@ function hasScene(t:any){
     (t.inline.marks.length || t.inline.rejected || Object.keys(t.inline.state).length)
 }
 const streamElapsedSec = ref(0)
-const streamStage = ref<'preflight' | 'thinking' | 'writing'>('thinking')
+const streamStage = ref<'preflight' | 'thinking' | 'writing' | 'retry'>('thinking')
 const abortCtrl = ref<AbortController | null>(null)
 const selectedModel = ref('')
 const lastUsage = ref({ input: 0, cached: 0, output: 0, stardust: 0 })
@@ -398,7 +398,13 @@ const l3List = computed(() => memoryData.value?.l3_threads || memoryData.value?.
 const totalMemoryCount = computed(() => l2List.value.length + l3List.value.length)
 const visibleL2 = computed(() => (showAllL2.value ? l2List.value : l2List.value.slice(0, 4)))
 const visibleL3 = computed(() => (showAllL3.value ? l3List.value : l3List.value.slice(0, 4)))
+function retryGeneration() {
+  streamingText.value = ''
+  startStreamTicker()
+  streamStage.value = 'retry'
+}
 const thinkingLabel = computed(() => {
+  if (streamStage.value === 'retry') return '连接暂时中断，正在重新生成（1/1）…'
   if (streamStage.value === 'preflight') return '正在核对人物记忆与防崩预检…'
   if (streamElapsedSec.value >= 10) return `模型正在深度推演长文，请稍候… (${streamElapsedSec.value}s)`
   if (streamElapsedSec.value >= 3) return `正在深度构思剧情与状态… (${streamElapsedSec.value}s)`
@@ -497,10 +503,16 @@ function goNewOpening() {
 const sessionActionModal = ref<any>(null)
 const sessionActionBusy = ref(false)
 
-const chatModels = computed(() => appStore.models.filter((x) => x.purpose === 'chat'))
+// The public /models endpoint already filters to chat and can omit purpose.
+const chatModels = computed(() => appStore.models.filter((x) => !x.purpose || x.purpose === 'chat'))
 const activeModelObj = computed(() => chatModels.value.find((m) => m.model_key === selectedModel.value))
 const activeModelLabel = computed(() => activeModelObj.value?.display_name || selectedModel.value || 'gemini-3.8-flash-1')
-const ctxMax = computed(() => Number(activeModelObj.value?.context_window || 65536))
+const reportedWindow = ref(0)
+watch([scope,selectedModel],()=>{
+  reportedWindow.value=0
+  lastUsage.value={input:0,cached:0,output:0,stardust:0}
+})
+const ctxMax = computed(() => Number(reportedWindow.value || activeModelObj.value?.context_window || 65536))
 const ctxUsed = computed(() => lastUsage.value.input || totalTokensEst.value || turns.value.reduce((n,t)=>n+Number(t.token_count||0),0))
 const ctxPct = computed(() => Math.min(100, Math.round((ctxUsed.value / ctxMax.value) * 100)))
 
@@ -627,12 +639,31 @@ async function loadChat() {
   }
 }
 
+// A dropped SSE connection can race the DB commit. Reconcile by server ID,
+// never by repeated message text, and never POST again on a transport error.
+async function reconcileLite(sendingScope:string, id?:string, revision?:number) {
+  const s=session.value
+  if (!s?.core_lite_trial || sendingScope!==scope.value) return false
+  try {
+    const page=await api.listTurns(s.id,s.active_branch_id,{
+      limit:Math.min(200,Math.max(PAGE_SIZE,turns.value.length+2))
+    })
+    if(sendingScope!==scope.value) return false
+    applyTurnsPage(page)
+    const found=page.items.find((t:any)=>t.id===id && t.role==='assistant')
+    if (!found || (revision!=null && found.revision!==revision)) return false
+    void refreshUserAndWallet().catch(()=>{})
+    return true
+  } catch { return false }
+}
+
 async function sendMessage(overrideText?: string, stage_action?: Record<string, unknown>,isolated=false,context='') {
   const text = (overrideText ?? inputText.value).trim()
   if (!text || !session.value || streaming.value) return
   cardHint.value=''
   const sendingScope=scope.value
   const previousId=turns.value.at(-1)?.id
+  let pendingReply:string|undefined
   let waitingTimer:number|undefined
   function trackIdle() {
     window.clearTimeout(waitingTimer)
@@ -683,10 +714,15 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_lite_trial ? {core_protocol:3} : {}), isolated_generation:isolated },
+      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_lite_trial ? {core_protocol:3,expected_head_id:previousId ?? null} : {}), isolated_generation:isolated },
       {
         signal: abortCtrl.value.signal,
         onEvent: trackIdle,
+        turn_started: (d:any)=>{
+          pendingReply=d.assistant_turn_id
+          if(scope.value===sendingScope)reportedWindow.value=Number(d.context_budget?.limit)||0
+        },
+        generation_retry: retryGeneration,
         preflight_status: onPreflight,
         inline_end: (record:Snapshot)=>{liveScene.value=record},
         text_delta: onTextChunk,
@@ -730,6 +766,12 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
   } catch (e: any) {
     if(sendingScope!==scope.value)return
     turns.value=turns.value.filter(t=>!String(t.id).startsWith('tmp_'))
+    if(await reconcileLite(sendingScope,pendingReply)){
+      if(!overrideText && inputText.value.trim()===text)inputText.value=''
+      showToast('回复已保存，已恢复最新对话')
+      return turns.value.find(t=>t.id===pendingReply)
+    }
+    if(sendingScope!==scope.value)return
     if(overrideText && !inputText.value)inputText.value=text
     if (e.name !== 'AbortError') showToast('发送失败，原文已保留 · ' + e.message)
   } finally {
@@ -814,9 +856,10 @@ async function confirmRewrite() {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/turns/${turn.id}/rewrite/stream`,
-      { instruction, ...(session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
+      { instruction, ...(session.value.core_lite_trial ? {expected_revision:turn.revision} : {}), ...(session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
       {
         signal:abortCtrl.value.signal,
+        generation_retry: retryGeneration,
         preflight_status: onPreflight,
         inline_end: (record:Snapshot)=>{liveScene.value=record},
         text_delta: onTextChunk,
@@ -851,7 +894,11 @@ async function confirmRewrite() {
     scheduleMemoryRefresh()
     showToast('已重写这条回复')
   } catch (e: any) {
-    showToast('重写失败：' + e.message)
+    if(await reconcileLite(sendingScope,turn.id,turn.revision+1)){
+      showToast('回复已更新，已恢复最新对话')
+    } else if (sendingScope===scope.value && e.name!=='AbortError') {
+      showToast('重写失败：' + e.message)
+    }
   } finally {
     stopStreamTicker()
     streaming.value = false
@@ -1059,7 +1106,7 @@ onBeforeUnmount(() => {
         <span>{{ session?.core_lite_trial ? '极简试演' : '私聊' }} · {{ totalTurnsCount }} 条</span>
       </div>
       <div class="push flex" style="gap: 8px; align-items: center">
-        <div class="chat-ctx-pill" title="优先显示上次请求的输入用量，未返回时按消息估算">
+        <div class="chat-ctx-pill" :title="lastUsage.input ? '上次输入 '+lastUsage.input+' Token，缓存命中 '+lastUsage.cached+' Token（'+Math.round(100*lastUsage.cached/lastUsage.input)+'%）' : '按当前存档的消息估算，实际用量以模型返回为准'">
           <span>{{lastUsage.input?'上次输入':'上下文估算'}}</span>
           <b>{{ (ctxUsed / 1024).toFixed(1) }}K / {{ Math.round(ctxMax / 1024) }}K</b>
           <div class="chat-ctx-bar"><i :style="{ width: Math.max(4, ctxPct) + '%' }"></i></div>
