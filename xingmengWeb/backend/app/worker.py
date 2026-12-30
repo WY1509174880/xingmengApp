@@ -18,6 +18,8 @@ from app.modules.ai.providers import ProviderConfig, provider_registry
 from app.modules.billing.service import release_hold
 from app.modules.media.router import run_image_job
 from app.modules.memory.engine import apply_async_extraction_if_current, retrieve_branch_memory
+from app.modules.story_v3.wal_worker import extract_story_v3_wal_task
+from app.modules.theater.image_worker import process_theater_asset_job_task
 from app.shared.security import decrypt_secret
 
 
@@ -248,7 +250,7 @@ async def release_expired_holds_cron(ctx: dict[str, Any]) -> dict[str, int]:
 
 
 class WorkerSettings:
-    functions = [extract_turn_memory_job, process_image_job_task]
+    functions = [extract_turn_memory_job, process_image_job_task, process_theater_asset_job_task, extract_story_v3_wal_task]
     cron_jobs = [cron(release_expired_holds_cron, minute={0, 10, 20, 30, 40, 50})]
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_jobs = 4

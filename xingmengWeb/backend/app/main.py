@@ -24,6 +24,10 @@ from app.modules.cards.router import router as cards_router
 from app.modules.media.router import router as media_router
 from app.modules.social.router import router as social_router
 from app.modules.stories.router import router as stories_router
+from app.modules.story_v3.router import router as story_v3_router
+from app.modules.theater.db import close_theater_db, ensure_theater_schema, init_theater_db
+from app.modules.theater.router import router as theater_router
+from app.modules.theater.studio_router import studio_router as theater_studio_router
 from app.shared.arq_pool import close_arq_pool, init_arq_pool
 from app.shared.errors import AppError
 from app.shared.security import decode_access_token
@@ -53,9 +57,12 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     ):
         raise RuntimeError("Production environment must configure non-default JWT_SECRET and ENCRYPTION_KEY")
     init_db()
+    init_theater_db()
+    await ensure_theater_schema()
     await init_arq_pool()
     yield
     await close_arq_pool()
+    await close_theater_db()
 
 
 def create_app() -> FastAPI:
@@ -182,6 +189,9 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(cards_router)
     app.include_router(stories_router)
+    app.include_router(theater_router)
+    app.include_router(theater_studio_router)
+    app.include_router(story_v3_router)
     app.include_router(media_router)
     app.include_router(social_router)
     app.include_router(public_app_router)

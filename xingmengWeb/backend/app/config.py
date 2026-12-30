@@ -29,6 +29,7 @@ class Settings(BaseSettings):
 
     # Database & Redis
     database_url: str = "postgresql+asyncpg://xingmeng:xingmeng_dev_pass@127.0.0.1:5433/xingmeng_web"
+    theater_database_url: str = "postgresql+asyncpg://xingmeng:xingmeng_dev_pass@127.0.0.1:5433/xingmeng_theater_v3"
     redis_url: str = "redis://127.0.0.1:6380/0"
 
     # Object Storage (Aliyun OSS & Local /uploads fallback)
@@ -61,6 +62,15 @@ class Settings(BaseSettings):
     default_llm_model: str = "gemini-3.8-flash-1"
     small_model_base_url: str = "https://api.deepseek.com"
     small_model_name: str = "deepseek-flash"
+
+    # Theater V3 Image Providers (Qwen Image 2.1 Turbo & Grok Imagine 2.0)
+    theater_qwen_image_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    theater_qwen_image_multimodal_url: str = "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation"
+    theater_qwen_image_api_key: str = ""
+    theater_qwen_image_model: str = "qwen-image-2.1-turbo"
+    theater_grok_image_base_url: str = "https://api.x.ai/v1"
+    theater_grok_image_api_key: str = ""
+    theater_grok_image_model: str = "grok-imagine-image-2.0"
 
     # Engine defaults
     preflight_timeout_sec: float = 8.0
