@@ -97,6 +97,9 @@ class StoryV3ContextBundle:
     recommend_managed_delta: bool = False
     multi_actor_secret_risk: bool = False
     secret_relevant_actors: list[str] = field(default_factory=list)
+    # Internal-only list of secret strings hidden from the current solo_actor;
+    # used strictly to sanitize format-reference panels so secrets never ride along.
+    solo_hidden_secrets: list[str] = field(default_factory=list)
 
 
 async def _load_branch_rows(
@@ -841,6 +844,24 @@ async def retrieve_story_v3_context_bundle(
                         unknown_by_actor[present_name].append(hfact)
 
     # Detect high-sensitivity multi-actor secret asymmetry (for optional Blind Intent mode)
+    if solo_actor and unknown_by_actor.get(solo_actor):
+        bundle.solo_hidden_secrets = list(unknown_by_actor[solo_actor])
+        # Defense-in-depth: if an ST card reworded a private clue inside a later public `<tantei_notes>`,
+        # strip any memory row containing those hidden secret tokens from solo_actor's prompt bundle!
+        sec_tokens: set[str] = set()
+        for sec in bundle.solo_hidden_secrets:
+            if len(sec) >= 4:
+                sec_tokens.add(sec)
+            for tok in re.findall(r"[A-Za-z0-9#-]{3,}", sec):
+                sec_tokens.add(tok)
+        if sec_tokens:
+            def _clean_row_list(rlist: list[StoryV3MemoryRow]) -> list[StoryV3MemoryRow]:
+                return [r for r in rlist if not any(t in (r.summary_text or "") for t in sec_tokens)]
+
+            bundle.hot_long_rows = _clean_row_list(bundle.hot_long_rows)
+            bundle.active_short_rows = _clean_row_list(bundle.active_short_rows)
+            bundle.jit_cold_rows = _clean_row_list(bundle.jit_cold_rows)
+            bundle.jit_drilldown_short_rows = _clean_row_list(bundle.jit_drilldown_short_rows)
     actors_with_blindspots = [name for name, secrets in unknown_by_actor.items() if secrets]
     if len(eff_cast) >= 2 and actors_with_blindspots:
         bundle.multi_actor_secret_risk = True

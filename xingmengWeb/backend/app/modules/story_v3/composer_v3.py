@@ -152,10 +152,20 @@ def compose_story_v3(
     solo_actor = eff_cast[0] if len(eff_cast) == 1 else None
 
     # Build clean prompt history & memory-free Worldbook scan copies (NEVER mutates stored raw_content!)
-    # Every historical assistant turn strips redundant memory/note blocks deterministically so Layer 3
-    # stays 100% byte-stable for Prefix Cache; latest note/table format reference is moved to Layer 4!
+    # Older assistant turns (1..N-3) strip redundant memory/note blocks deterministically so Layer 3 stays
+    # byte-stable for Prefix Cache, while the latest 2 visible assistant turns keep their status/note block
+    # intact (with solo hidden secrets sanitized) to preserve 2-shot in-context tag/status-bar stability!
     asst_ids = [t.id for t in turn_chain if t.role != "user"]
-    latest_asst_id = asst_ids[-1] if (asst_ids and not managed_memory_delta) else None
+    keep_recent_asst_ids = set(asst_ids[-2:]) if (asst_ids and not managed_memory_delta) else set()
+    solo_sec_tokens: set[str] = set()
+    if bundle.solo_hidden_secrets:
+        import re as _re
+        for sec in bundle.solo_hidden_secrets:
+            if len(sec) >= 4:
+                solo_sec_tokens.add(sec)
+            for tok in _re.findall(r"[A-Za-z0-9#-]{3,}", sec):
+                solo_sec_tokens.add(tok)
+
     latest_note_ref = ""
     history: list[tuple[Any, dict[str, str]]] = []
     scan_turns: list[Any] = []
@@ -177,15 +187,22 @@ def compose_story_v3(
             scan_turns.append(copy_turn(t, ""))
             continue
 
-        # Always strip redundant memory/note tables from Layer 3 history so Prefix Cache stays byte-stable!
         stripped_mem = strip_memory_sections_for_prompt(raw) if not is_user else raw
-        if not is_user and t.id == latest_asst_id and len(raw) > len(stripped_mem) + 20:
-            # Keep the latest visible turn's note/table snapshot in Layer 4 as a format reference
-            # (never leaks private turns because private turns already hit `continue` above!)
+        if not is_user and not managed_memory_delta and len(raw) > len(stripped_mem) + 20:
             tail_excerpt = raw[len(stripped_mem) :].strip()
             if tail_excerpt:
-                latest_note_ref = tail_excerpt[:1600]
-        prompt_text = stripped_mem
+                latest_note_ref = tail_excerpt[:1800]
+
+        if not is_user and t.id in keep_recent_asst_ids:
+            if solo_sec_tokens:
+                # Preserve status/note block structure for 2-shot tag fidelity while removing any hidden secret line!
+                prompt_text = "\n".join(
+                    ln for ln in raw.splitlines() if not any(tok in ln for tok in solo_sec_tokens)
+                )
+            else:
+                prompt_text = raw
+        else:
+            prompt_text = stripped_mem
         # Worldbook scanner ALWAYS skips BOTH memory tables AND dense numeric scoreboards!
         scan_text = scan_copy(stripped_mem) if not is_user else raw
         scan_turns.append(copy_turn(t, plain(scan_text)))
@@ -312,8 +329,24 @@ def compose_story_v3(
         )
     if prompt_state and values not in static_prefix and all(values not in s for _, _, s in depth_entries):
         dyn_parts.append("【分支变量】" + values)
-    if latest_note_ref and not managed_memory_delta and not folded_private_turns:
-        dyn_parts.append("【上轮状态/笔记区块参考（延续原格式更新）】\n" + latest_note_ref)
+    if latest_note_ref and not managed_memory_delta:
+        safe_ref = latest_note_ref
+        if bundle.solo_hidden_secrets:
+            # Strip any single line containing a hidden secret or its high-entropy code token
+            import re as _re
+            secret_tokens: set[str] = set()
+            for sec in bundle.solo_hidden_secrets:
+                if len(sec) >= 4:
+                    secret_tokens.add(sec)
+                for tok in _re.findall(r"[A-Za-z0-9#-]{3,}", sec):
+                    secret_tokens.add(tok)
+            if secret_tokens:
+                kept_lines = [
+                    ln for ln in safe_ref.splitlines() if not any(tok in ln for tok in secret_tokens)
+                ]
+                safe_ref = "\n".join(kept_lines).strip()
+        if safe_ref:
+            dyn_parts.append("【上轮状态/笔记区块参考（延续原格式与完整标签更新）】\n" + safe_ref)
     if managed_memory_delta:
         dyn_parts.append(_MANAGED_DELTA_INSTRUCTION)
     if check_rules:
@@ -328,7 +361,8 @@ def compose_story_v3(
         if getattr(m, "mod_type", None) == "preset" and isinstance(m.config_json, dict)
     ]
     post_history = "\n".join(dict.fromkeys(render(x) for x in post_items if x))
-    hint = format_hint([render(card.system_prompt or ""), *const_wb, *dyn_wb], post_history)
+    depth_texts = [s for _, _, s in depth_entries]
+    hint = format_hint([render(card.system_prompt or ""), *const_wb, *dyn_wb, *depth_texts], post_history)
     if hint:
         post_history = "\n".join(filter(None, (post_history, hint)))
 
