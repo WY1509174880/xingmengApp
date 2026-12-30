@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionPath } from "../stores/app"
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api, clearTokens } from '../api/client'
@@ -27,7 +28,7 @@ const recentSessions = computed(() => appStore.sessions.filter((s) => !s.is_arch
 const favCards = computed(() => appStore.favorites)
 
 function findCard(cardId: string) {
-  return [...appStore.cards,...appStore.mine].find((c) => c.id === cardId) || null
+  return appStore.sessions.find(s=>s.card_id===cardId)?.card || [...appStore.cards,...appStore.mine].find((c) => c.id === cardId) || null
 }
 
 function syncProfile() {
@@ -197,7 +198,7 @@ onMounted(() => {
               :key="s.id"
               class="row flex"
               style="width: 100%"
-              @click="router.push(`/chat/${s.id}`)"
+              @click="router.push(sessionPath(s))"
             >
               <div class="avatar photo" :style="coverStyle(findCard(s.card_id))"></div>
               <div style="text-align: left">

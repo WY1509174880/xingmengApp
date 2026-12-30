@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useCatalog } from '../stores/catalog'
 import { api } from '../api/client'
 import { appStore, coverStyle, showToast, openAuthModal } from '../stores/app'
 
@@ -51,7 +52,10 @@ const sortedPosts = computed(() => {
 
 const hotCards = computed(() => appStore.cards.slice(0, 4))
 
+const linkSearch = ref('')
+const {rows: linkOptions, more: linkMore, busy: linkBusy, load: loadLinks} = useCatalog(() => ({q: linkSearch.value.trim() || undefined}))
 function linkedCard(p: any) {
+  if ('card' in p) return p.card
   if (p.card_id) {
     const found = appStore.cards.find((c) => c.id === p.card_id)
     if (found) return found
@@ -280,10 +284,12 @@ onMounted(async()=>{
             </label>
             <label class="field">
               关联角色卡（可选）
-              <select v-model="form.card_id">
+              <input v-model="linkSearch" type="search" placeholder="搜索公开角色卡" aria-label="搜索公开角色卡" @input="form.card_id = ''" />
+              <select v-model="form.card_id" aria-label="选择关联角色卡">
                 <option value="">不指定</option>
-                <option v-for="c in appStore.cards" :key="c.id" :value="c.id">{{ c.title }}</option>
+                <option v-for="c in linkOptions" :key="c.id" :value="c.id">{{ c.title }}</option>
               </select>
+              <button v-if="linkMore" class="soft" type="button" :disabled="linkBusy" @click="loadLinks(true)">加载更多角色卡</button>
             </label>
           </div>
           <label class="field">正文<textarea v-model="form.body" rows="4" placeholder="分享你的玩法、攻略或高光感受…"></textarea></label>

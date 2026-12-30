@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionPath } from "../stores/app"
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -77,7 +78,7 @@ async function loadArchive() {
     const [c, t, m, sm] = await Promise.all([
       api.getCard(s.card_id).catch(() => null),
       api.listTurns(s.id, s.active_branch_id).catch(() => ({ items: [] })),
-      api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
+      s.core_lite_trial ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
       api.fetchStarmap(s.id).catch(() => null),
     ])
     card.value = c
@@ -143,10 +144,8 @@ watch(sessionId, loadArchive)
         <h1>{{ session.title }}</h1>
         <p>{{ card?.title || '角色卡' }} · {{ card?.subtitle || '云端真实存档' }}　|　共 {{ starmap?.branches?.length || 1 }} 条平行分支</p>
         <div class="flex ar-btns">
-          <button class="cta" @click="router.push(`/chat/${session.id}`)">继续剧情 →</button>
-          <button v-if="card?.card_mode === 'native_theater'" class="gold-btn" @click="router.push(`/stage/${session.id}`)">
-            进入剧场演出
-          </button>
+          <button class="cta" @click="router.push(sessionPath(session))">继续剧情 →</button>
+
           <button class="soft" @click="starMapOpen = true">星轨分叉图</button>
           <button class="soft" @click="storyBookOpen = true">星梦成书</button>
           <button class="soft" @click="router.push('/stories')">全部故事</button>
@@ -155,10 +154,10 @@ watch(sessionId, loadArchive)
     </section>
 
     <!-- 1:1 Web5 5-Card KPI Strip (.ar-kpi) -->
-    <section class="ar-kpi">
+    <section class="ar-kpi" :class="{'lite-stats':session.core_lite_trial}">
       <div class="kpi"><small>消息总数</small><b>{{ turns.length }}</b><em>其中 {{ turns.filter(t=>t.role==='assistant').length }} 条角色回复</em></div>
-      <div class="kpi"><small>活跃记忆事实</small><b>{{ (memory?.l2_facts || memory?.facts || []).length }}</b><em>L2 自动抽取事实</em></div>
-      <div class="kpi">
+      <div v-if="!session.core_lite_trial" class="kpi"><small>活跃记忆事实</small><b>{{ (memory?.l2_facts || memory?.facts || []).length }}</b><em>L2 自动抽取事实</em></div>
+      <div v-if="!session.core_lite_trial" class="kpi">
         <small>开放故事线索</small>
         <b>{{ openThreads.length }}</b>
         <em>{{ resolvedThreads.length ? `L3 未完伏笔 · 已回收 ${resolvedThreads.length} 条` : 'L3 未完伏笔追踪' }}</em>
@@ -175,7 +174,7 @@ watch(sessionId, loadArchive)
     <!-- 1:1 Web5 Two-Column Archive Grid (.ar-grid) -->
     <div class="ar-grid">
       <div class="ar-col">
-        <section class="ar-card">
+        <section v-if="!session.core_lite_trial" class="ar-card">
           <div class="ar-h">
             <h3>阶段摘要</h3>
             <span class="ar-sub">压缩上下文 · 减少长篇失忆</span>
@@ -192,7 +191,7 @@ watch(sessionId, loadArchive)
           </div>
         </section>
 
-        <section class="ar-card">
+        <section v-if="!session.core_lite_trial" class="ar-card">
           <div class="ar-h">
             <h3>伏笔收束回顾</h3>
             <span class="ar-sub">已自动回收 {{ resolvedThreads.length }} 条 · 开放中 {{ openThreads.length }} 条</span>
@@ -224,7 +223,7 @@ watch(sessionId, loadArchive)
 
         <section class="ar-card">
           <div class="ar-h">
-            <h3>关键记忆时间轴</h3>
+            <h3>剧情时间轴</h3>
             <span class="ar-sub">{{ turns.length }} 个回合节点 · 点击回到现场</span>
           </div>
           <ol class="tl" v-if="turns.length">
@@ -236,7 +235,7 @@ watch(sessionId, loadArchive)
                   <span class="tl-tag">{{ t.role === 'user' ? '玩家行动' : card?.title || '角色回应' }}</span>
                 </div>
                 <p class="tl-r">{{ plain(t).slice(0, 120) }}</p>
-                <button class="ss-link" @click="router.push(`/chat/${session.id}`)">回到现场 →</button>
+                <button class="ss-link" @click="router.push(sessionPath(session))">回到现场 →</button>
               </div>
             </li>
           </ol>
@@ -263,7 +262,7 @@ watch(sessionId, loadArchive)
               <small>{{ br.parent_branch_id ? '平行分支' : '主线开局' }} · {{ br.turn_count ?? 0 }} 条</small>
               <div class="br-bar"><i :style="{ width: Math.min(100, Math.max(16, (br.turn_count ?? 0) * 18)) + '%' }"></i></div>
               <div class="flex br-act">
-                <button v-if="br.id === session.active_branch_id" class="cta" @click="router.push(`/chat/${session.id}`)">继续</button>
+                <button v-if="br.id === session.active_branch_id" class="cta" @click="router.push(sessionPath(session))">继续</button>
                 <button v-else class="soft" @click="switchBranch(br.id)">切换</button>
               </div>
             </div>
@@ -334,3 +333,7 @@ watch(sessionId, loadArchive)
     />
   </main>
 <div v-if="cgList.some(j=>j.status!=='succeeded')" style="text-align:center;padding:18px"><p v-for="j in cgList.filter(x=>x.status!=='succeeded')" :key="j.id">定格任务 · {{j.status==='failed'?'生成失败':'处理中'}}</p><button class="soft" @click="loadArchive">刷新任务</button></div></template>
+<style scoped>
+@media(min-width:800px){.ar-kpi.lite-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.br-cur{color:#fff!important;background:#78345d!important}
+</style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionPath } from "../stores/app"
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
@@ -22,11 +23,11 @@ const starMapOpen = ref(false)
 const storyBookOpen = ref(false)
 
 function findCard(cardId: string) {
-  return appStore.mine.find(c=>c.id===cardId) || appStore.cards.find((c) => c.id === cardId) || null
+  return appStore.sessions.find(s=>s.card_id===cardId)?.card || appStore.mine.find(c=>c.id===cardId) || appStore.cards.find((c) => c.id === cardId) || null
 }
 
 function isTheater(cardId: string) {
-  return findCard(cardId)?.card_mode === 'native_theater'
+  return appStore.sessions.some(s=>s.card_id===cardId&&s.view_mode==='theater') || findCard(cardId)?.card_mode === 'native_theater'
 }
 
 const activeSessions = computed(() => appStore.sessions.filter((s) => !s.is_archived))
@@ -141,10 +142,8 @@ async function launchStoryBook(s: any) {
           {{ findCard(topSession.card_id)?.summary || findCard(topSession.card_id)?.first_message || '继续你的云端剧情存档。' }}
         </p>
         <div class="flex" style="gap: 8px; flex-wrap: wrap">
-          <button class="cta" @click="router.push(`/chat/${topSession.id}`)">继续剧情 →</button>
-          <button v-if="isTheater(topSession.card_id)" class="gold-btn" @click="router.push(`/stage/${topSession.id}`)">
-            进入剧场
-          </button>
+          <button class="cta" @click="router.push(sessionPath(topSession))">继续剧情 →</button>
+
           <button class="soft" @click="launchStarMap(topSession)">星轨图</button>
           <button class="soft" @click="launchStoryBook(topSession)">星梦成书</button>
           <button class="soft" @click="router.push(`/archive/${topSession.id}`)">故事档案</button>
@@ -174,7 +173,7 @@ async function launchStoryBook(s: any) {
             backgroundImage: `linear-gradient(0deg,#11172d,transparent),url(${resolveScene(findCard(s.card_id))})`,
             backgroundPosition: 'center 42%',
           }"
-          @click="router.push(`/chat/${s.id}`)"
+          @click="router.push(sessionPath(s))"
         >
           <div class="avatar photo" :style="coverStyle(findCard(s.card_id))"></div>
           <b>{{ s.title }}</b>
@@ -184,8 +183,8 @@ async function launchStoryBook(s: any) {
             {{ findCard(s.card_id)?.title || '云端角色卡' }} · {{ s.turn_count ?? 0 }} 条消息 · {{ s.model_key || '默认模型' }}
           </small>
           <div class="flex" style="margin-top: 14px; gap: 6px">
-            <button class="cta" @click="router.push(`/chat/${s.id}`)">继续</button>
-            <button v-if="isTheater(s.card_id)" class="soft" @click="router.push(`/stage/${s.id}`)">剧场</button>
+            <button class="cta" @click="router.push(sessionPath(s))">继续</button>
+
             <button class="soft" @click="router.push(`/archive/${s.id}`)">档案</button>
             <button class="soft" @click="launchStoryBook(s)">成书</button>
             <button class="push soft" @click="openManage(s)">•••</button>
@@ -223,7 +222,7 @@ async function launchStoryBook(s: any) {
       :starmap="activeStarmap"
       :turns="activeStarTurns"
       @close="starMapOpen = false"
-      @switched="(bid) => activeStarSession && router.push(`/chat/${activeStarSession.id}`)"
+      @switched="(bid) => activeStarSession && router.push(sessionPath(activeStarSession))"
     />
     <StoryBookModal
       :show="storyBookOpen"

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>月台尽头的夏天 · 星梦剧场演出样稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1020;color:#fbf9ff;font:15px/1.7 "Microsoft YaHei UI",sans-serif;--gold:#ffdfa9;--fine:#ffffff30}
+button,input,select{font:inherit;color:inherit}button{border:1px solid var(--fine);background:#111d38a8;backdrop-filter:blur(14px);padding:9px 18px;border-radius:99px;cursor:pointer}button:hover{background:#48516cbb;border-color:#ffe6c8}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffe5af;outline-offset:3px}button:disabled{opacity:.6;cursor:default}a{color:inherit;text-decoration:none}
+#stage{height:max(640px,100dvh);position:relative;isolation:isolate;overflow:hidden;background:#111a33}
+#art,#cast,#veil{position:absolute;inset:0;z-index:-3}
+#art{background:center 42%/cover no-repeat url(../web-app/public/station.png)}
+#cast{left:57%;top:8%;bottom:auto;width:min(56vh,42vw);mask-image:linear-gradient(#000 64%,transparent 89%);aspect-ratio:16/27;z-index:-2;background:url(../web-app/public/theater-assets/cast.png) 50% 0/300% auto no-repeat;filter:drop-shadow(0 14px 34px #33233a50)}
+#veil{z-index:-1;background:linear-gradient(180deg,#0b132b99,transparent 18%,transparent 49%,#0b11247d 68%,#090e1ded 93%,#090e1d)}
+#top,#controls,.row,.options,#words,.strip{display:flex;align-items:center;gap:10px}
+#top{justify-content:space-between;padding:24px 4vw;text-shadow:0 1px 6px #0008}
+#top b{color:var(--gold);font:700 23px Georgia,"SimSun",serif;letter-spacing:3px}
+#top small{letter-spacing:2px;margin-left:16px;border-left:1px solid #ffffff55;padding-left:16px}
+#controls button,#controls a{font-size:13px;padding:7px 15px;background:#0c1638a1;border-radius:40px;border:1px solid #ffffff33}
+#place{position:absolute;top:22%;left:7%;text-shadow:0 2px 14px #122846,0 1px 4px #122846}
+#place h1{margin:4px 0;font:500 clamp(30px,3.3vw,58px)/1.45 SimSun,serif;letter-spacing:.12em}
+.k{font:600 11px/1.5 Arial,sans-serif;color:var(--gold);letter-spacing:.22em}
+#stage .k{color:#fff0d4}#place p{letter-spacing:3px;font-size:13px;margin:4px 0}
+#deck{position:absolute;inset:auto 6% 5%;display:grid;grid-template-columns:minmax(0,1fr) clamp(252px,25vw,356px);gap:6%;align-items:end}
+#talk{border-top:1px solid #fddc9e70;background:linear-gradient(110deg,#0b1025bb,transparent 98%);padding:20px 24px 8px;border-radius:2px 0}
+#name{font-size:19px;letter-spacing:2px;color:var(--gold)}#where{font-size:12px;color:#eee5fc;margin-left:auto}
+#speech{text-wrap:balance;font:500 clamp(19px,1.54vw,26px)/1.84 "Songti SC",SimSun,serif;text-shadow:0 1px 4px #0008;margin:10px 0 18px;min-height:3.68em;overflow-wrap:anywhere;max-height:21vh;overflow:auto}
+#words{border-bottom:1px solid #ffffff60;padding-bottom:6px}#words input{min-width:0;flex:1;background:none;border:none;padding:5px 2px}input::placeholder{color:#c3c6d7}
+#words button{font-size:13px;padding:5px 15px}.options{align-items:stretch;flex-direction:column}
+.options button{border-radius:12px;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:13px 20px}
+button.main{background:linear-gradient(105deg,#ffeac4,#eec790);color:#301d21;border-color:#ffedc9;font-weight:600}
+button.main:hover{background:#fff0d4}#prop{position:absolute;left:7%;top:45%;background:#18233edf;color:var(--gold);border:1px solid #ffd9aa81}
+#note{position:absolute;left:7%;top:24%;width:min(365px,88vw);background:#fff2d8;color:#2c2840;padding:22px 26px;border-radius:6px;box-shadow:0 20px 70px #06081b73;z-index:4}
+#note b{font-size:20px;font-family:SimSun,serif}#note p{border-block:1px dashed #77554261;padding:16px 0}#note button{color:white;background:#493445}
+#note small{display:block;letter-spacing:2px;color:#815242;margin-bottom:12px}
+#hint{position:absolute;left:0;right:0;bottom:5px;text-align:center;color:#c3c6d7;font-size:11px;letter-spacing:.09em}
+[hidden]{display:none!important}.clean #veil,.clean #deck,.clean #prop,.clean #place,.clean #hint,.clean #top>*:first-child,.clean #controls>:not(#hide){visibility:hidden}
+#film{border:none;width:min(960px,92vw);background:#121727;border-radius:16px;color:white;padding:16px}#film::backdrop{background:#050718ed}
+video{display:block;width:100%;max-height:65dvh;background:#000}#film .row{justify-content:space-between;flex-wrap:wrap}
+main{width:min(1120px,90%);margin:auto;padding:70px 0 90px}
+h2{font-size:clamp(26px,3vw,38px);margin:10px 0;letter-spacing:.04em}main p,main li{color:#bfcbdf;line-height:1.95}
+.strip{align-items:stretch;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:32px 0 64px}
+.strip button{padding:0 0 16px;border-radius:14px;overflow:hidden;text-align:left;background:#141c32}
+.strip img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;margin-bottom:12px}.strip b,.strip small{display:block;padding:0 16px}.strip small{color:#c3cbe1;margin-top:4px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:7%;border-top:1px solid var(--fine);padding-top:36px}
+#calc{padding:24px;background:linear-gradient(135deg,#202843,#161b2c);border-radius:18px}
+#calc label{display:grid;grid-template-columns:65px 1fr 30px;align-items:center;gap:14px;margin-bottom:12px}
+#calc input{accent-color:#ffd597;width:100%}#total{color:var(--gold);font-size:23px}#calc p{font-size:13px}
+#fill{display:none}
+@media(max-width:780px){
+.wide #fill{position:absolute;display:block;inset:-15%;background-size:cover;z-index:-4;filter:blur(24px) brightness(.55)}
+.wide #art{background-size:contain;background-position:50% 35%!important}
+#film input{max-width:100%}
+#top{padding:15px 4%}#top small,#reset{display:none}#top b{font-size:18px}#controls{gap:5px}#controls button,#controls a{padding:6px 10px;font-size:12px}
+#cast{left:26%;width:min(94vw,54vh);top:12%;left:11%;mask-image:linear-gradient(#000 76%,transparent 90%)}#place{top:12%;left:5%}#place h1{font-size:22px;writing-mode:vertical-rl}#place p{display:none}#place .k{display:none}
+#prop{left:4%;top:44%;font-size:12px;padding:7px 12px}
+#deck{grid-template-columns:100%;bottom:4%;gap:10px;inset-inline:4%}#talk{padding:12px 10px;background:#0a1129bb;border-radius:14px;backdrop-filter:blur(12px)}
+#speech{font-size:17px;min-height:auto;margin:6px 0}#where{font-size:11px}#words{padding:0}
+.options{flex-direction:row;gap:6px}.options button{flex:1;font-size:13px;padding:9px 12px}.options i{display:none}
+#hint{font-size:10px}.strip{grid-template-columns:1fr 1fr;gap:8px}.strip b,.strip small{padding:0 10px}.grid{display:block}
+#note{top:14%;left:6%}#calc{padding:18px}}
+</style>
+<section id="stage">
+<div id="fill"></div><div id="art"></div><div id="cast"></div><div id="veil"></div>
+<div id="top"><div><b>✦ 星梦</b><small>沉浸剧场　 /　 演出样稿</small></div>
+<div id="controls"><button id="reset" onclick="start()">重新试演</button><button id="hide">隐藏界面</button><a href="#design">素材设计 ↓</a></div></div>
+<div id="place"><div class="k" id="clock"></div><h1 id="title"></h1><p id="location"></p></div>
+<button id="prop" onclick="showProp()">◇　口袋里的车票</button>
+<div id="note" hidden><small id="visibility">私人道具　·　仅自己可见</small><b>汐见 → 星海　× 2</b><p>同一班列车，两张相邻的座位。第二张车票背面，留着你练习了好久的那句话。</p><div class="row"><button onclick="go(2)">递给她</button><button onclick="el('note').hidden=true">收好</button></div></div>
+<div id="deck"><div id="talk"><div class="row"><b id="name"></b><span id="where"></span></div>
+<p id="speech" aria-live="polite"></p>
+<form id="words"><input id="entry" aria-label="说出你的台词" placeholder="写下你的台词或行动…" maxlength="120" autocomplete="off"><button>说出　↗</button></form></div>
+<div id="options" class="options"></div></div>
+<div id="hint">本地分镜样稿　·　自由输入仅做台词回放，未接入模型</div>
+</section>
+<dialog id="film"><video controls playsinline></video><p id="status">选择创作者自己的结局视频，仅在本机播放。</p><div class="row"><input type="file" id="pick" accept="video/*"><button onclick="el('film').close()">回到结局</button></div></dialog>
+<main id="design"><div class="k">01　/　ART DIRECTION</div><h2>月台尽头的夏天</h2>
+<p>先让玩家和她在同一座站台停留。她的表情随谈话变化，真正交出车票才切入特写。选一个镜头，回到舞台试试看。</p>
+<div class="strip">
+<button onclick="jump(0)"><img src="../web-app/public/station.png"><b>01　对白与立绘</b><small>复用背景，独立切换表情</small></button>
+<button onclick="jump(2)"><img src="../web-app/public/theater-assets/surprise.png"><b>02　关键 CG</b><small>交票后切镜，人物层退场</small></button>
+<button onclick="jump(3)"><img src="../web-app/public/theater-assets/go.png"><b>03　过场 CG</b><small>从黄昏到夜晚，玩家控制节奏</small></button>
+<button onclick="jump(4)"><img src="../web-app/public/theater-assets/night.png"><b>04　结局与短片</b><small>先看静帧，可选本地视频</small></button>
+</div>
+<div class="grid"><div><div class="k">02　/　CREATOR KIT</div><h2>先备一幕，再扩展全剧</h2>
+<p>这一幕用了一张场景、一张三表情立绘图集、三张全幅插画。票面直接排字。你可以藏起车票，走向另一种结局。两条路线共享站台，不必各画一套。</p>
+<p>正式制作建议按出场频率分配精度。主角准备多种表情，配角先做一套中性形象。服装只在实际穿着的场景里补动作。视频由作者提供，没有视频时也能完整收尾。</p>
+<button onclick="jump(0)">回到站台　↑</button></div>
+<div id="calc"><div class="k">素材量估算　 /　 同规格主角</div><p>拖动查看全组合的工作量。正式制作只需补齐用得上的组合。</p><div id="sliders"></div><div id="total"></div><p id="counts"></p></div></div>
+</main><script>
+const el=id=>document.getElementById(id)
+let url=''
+const frames=[
+ ['18 : 06　 /　 01','月台尽头的夏天','汐见站 · 二号月台','林晚','“那趟车还有七分钟。” 她望着远处的信号灯。“你今天……只是来送我的吗？”',null,50,[['我想和你一起走',1],['再陪我等一会儿',5]]],
+ ['18 : 07　 /　 02','风停了一瞬','汐见站 · 二号月台','林晚','“真的？” 她愣了愣，又朝售票处看去。“可是，末班车的票早就卖完了呀。”',null,100,[['递出第二张车票',2],['把话留到明天',5]]],
+ ['18 : 09　 /　 03','','','林晚','“原来……你早就买好了。” 她把那两张票对在一起，看见了相邻的座号。','surprise',71,[['牵起她的手',3]]],
+ ['18 : 12　 /　 04','','','旁白','列车沿着海岸线驶来。她朝你伸出手，海风把那句没来得及说完的话，带到了更远的夏天。','go',39,[['抵达星海港',4]]],
+ ['20 : 46　 /　 END','一起看海的人','星海港 · 双人终点','林晚','“你看，照片里终于也有你了。” 这一次，她把镜头转向了我们。','night',82,[['播放作者短片','video'],['再一次相遇',0]]],
+ ['18 : 11　 /　 02','再多一分钟','汐见站 · 二号月台','林晚','“那就再等一分钟吧。” 她抬起相机，对你弯了弯眼睛。“不许躲，这张照片我会一直留着。”',null,0,[['叫住她，递出车票',2],['微笑着挥手告别',6]]],
+ ['18 : 13　 /　 END','未寄出的夏天','汐见站 · 独自返程','旁白','列车带走了她。口袋里，两张没用过的车票依然贴在一起。','station',58,[['回到告别前',5],['回到开场',0]]]
+]
+function go(i){
+ if(i==='video'){el('film').showModal();return}
+ let [time,name,loc,who,words,img,x,opts]=frames[i]
+ el('note').hidden=true
+ el('clock').textContent=name?time:''
+ el('title').textContent=name;el('location').textContent=loc;el('name').textContent=who;el('speech').textContent=words
+ el('where').textContent=['日常对白','表情变化','关键 CG','过场 CG','结局 01','表情变化','结局 02'][i]
+ el('cast').hidden=!!img;el('cast').style.backgroundPositionX=x+'%'
+ el('art').style.backgroundImage='url(../web-app/public/'+(!img||img==='station'?'station':'theater-assets/'+img)+'.png)'
+ el('stage').classList.toggle('wide',i===2||i===3)
+ el('fill').style.backgroundImage=el('art').style.backgroundImage
+ el('art').style.backgroundPositionX=(img?x:50)+'%'
+ el('prop').hidden=el('words').hidden=!!img
+ el('options').replaceChildren()
+ opts.forEach(([text,next],j)=>{let b=document.createElement('button');b.textContent=text;b.insertAdjacentHTML('beforeend','<i>›</i>');if(!j)b.className='main';b.onclick=()=>go(next);el('options').append(b)})
+}
+function jump(i){go(i);document.body.classList.remove('clean');el('hide').textContent='隐藏界面';window.scrollTo(0,0)}
+function start(){el('entry').value='';jump(0)}
+function showProp(){el('note').hidden=false;el('note').querySelector('button').focus()}
+el('words').onsubmit=e=>{e.preventDefault();const t=el('entry').value.trim();if(!t)return;el('entry').value='';el('speech').textContent=t;el('name').textContent='我';el('where').textContent='台词回放 · 选择下一步';el('note').hidden=true}
+el('hide').onclick=()=>{el('note').hidden=true;el('hide').textContent=document.body.classList.toggle('clean')?'恢复界面':'隐藏界面'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){el('note').hidden=true;if(document.body.classList.contains('clean'))el('hide').click()}})
+const video=document.querySelector('video')
+el('pick').onchange=e=>{let file=e.target.files[0];if(!file)return;if(url)URL.revokeObjectURL(url);video.src=url=URL.createObjectURL(file);el('status').textContent=file.name;video.play().catch(()=>el('status').textContent='请点击播放，或选择浏览器支持的视频。')}
+el('film').onclose=()=>video.pause()
+window.addEventListener('pagehide',()=>{if(url)URL.revokeObjectURL(url)})
+const slides=[['主角',1,5],['每人服装',1,5],['每套动作',2,6],['每姿表情',4,10],['场景',3,16],['三类 CG',4,20]]
+slides.forEach(([s,n,max],i)=>{el('sliders').insertAdjacentHTML('beforeend','<label>'+s+'<input type=range min="'+(i===5?0:1)+'" value="'+n+'" max="'+max+'"><output></output></label>')})
+function calc(){let [a,b,c,d,e,f]=Array.from(document.querySelectorAll('input[type=range]'),t=>{t.nextElementSibling.textContent=t.value;return Number(t.value)})
+el('total').textContent=(a*b*c*d+e+f)+' 张完整图　·　'+a*b*c*d+' 个立绘版本'
+el('counts').textContent='按整张透明立绘交付，另含 '+e+' 张背景、'+f+' 张关键 / 过场 / 结局 CG。若同一动作下不同服装的头部角度和锚点一致，可拆成 '+a*b*c+' 张身体底图与 '+a*c*d+' 个表情图层。道具与可选视频另计。'}
+el('calc').oninput=calc;calc();start()
+</script></html>

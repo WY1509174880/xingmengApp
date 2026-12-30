@@ -170,6 +170,9 @@ def compose_prompt(
     archive = "\n".join(plain(b) for b in latest.values())
     facts = memory.l2_recalled_facts
     target = addressed_character(user_input,[n for f in facts for n in (f.knowers or [])]+[s.character_name for s in memory.l1_states])
+    disclosure = bool(re.search(r"(?:^|[，。])我(?:正式|现在|决定)?(?:在群里|在群内|当众|向大家)(?:公布|公开|宣布)", user_input))
+    if disclosure:
+        target = None
     redactions=0
     dm_hidden=False
     history_messages: list[dict[str, str]] = []
@@ -280,6 +283,8 @@ def compose_prompt(
     # Adjacent turns already include the fresh prose. Do not wait for a second model.
     pending=[str(t.id) for t in window_turns[-4:] if t.role=="assistant" and
              (getattr(t,"inspector_json",None) or {}).get("extraction",{}).get("status") in ("pending","failed","retry","queue_unavailable")]
+    if disclosure:
+        dynamic_parts.append("玩家已声明披露。只公开本次指定内容，未披露的其他私信仍然保密。")
     if pending or target or lines:
         dynamic_parts.append("以最近实际发生的行动为准，假设或失败不改变状态。私聊仅收发双方可知，公开结论不公开来源。"
                              + (f"当前被问者为{target}，只按其亲历与获知内容作答。" if target else ""))

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { sessionPath } from "../stores/app"
+import { useCatalog } from '../stores/catalog'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
 import { favorite, appStore, coverStyle, genreLabel, refreshCards, resolveCover, showToast } from '../stores/app'
@@ -9,7 +11,9 @@ const router = useRouter()
 const slide = ref(0)
 const selectedGenre = ref('全部')
 const selectedTag = ref('')
-const offset = ref(0)
+const {rows:filteredCards,more,busy,failed,load}=useCatalog(()=>({
+  q:appStore.searchQuery.trim()||undefined,genre:selectedGenre.value==='全部'?undefined:selectedGenre.value,tag:selectedTag.value||undefined
+}))
 const rankPeriod = ref<'day' | 'week' | 'month'>('day')
 const rankedCards = ref<any[]>([])
 
@@ -39,10 +43,19 @@ const currentBanner = computed(() => {
   return bannerList.value[slide.value % bannerList.value.length]
 })
 
+const bannerTarget=ref<any>(null)
+watch(currentBanner,async(b,_,cleanup)=>{
+  bannerTarget.value=null
+  if(!b?.target_value||bannerCard(b))return
+  let stale=false
+  cleanup(()=>{stale=true})
+  const found=await api.listCards({target:b.target_value,limit:1}).catch(()=>null)
+  if(!stale)bannerTarget.value=found?.items[0]||null
+},{immediate:true})
 function bannerCard(b: any) {
   if (!b) return null
   if (b.card) return b.card
-  return appStore.cards.find((c) => c.slug === b.target_value || c.id === b.target_value) || appStore.cards[0] || null
+  return appStore.cards.find((c) => c.slug === b.target_value || c.id === b.target_value) || bannerTarget.value || null
 }
 
 const recentSessions = computed(() => {
@@ -50,27 +63,8 @@ const recentSessions = computed(() => {
 })
 
 function sessionCard(s: any) {
-  return appStore.mine.find(c=>c.id===s.card_id) || appStore.cards.find((c) => c.id === s.card_id) || null
+  return s.card || appStore.mine.find(c=>c.id===s.card_id) || appStore.cards.find((c) => c.id === s.card_id) || null
 }
-
-const filteredCards = computed(() => {
-  const q = appStore.searchQuery.trim().toLowerCase()
-  const list = appStore.cards.filter((c) => {
-    if (selectedGenre.value !== '全部' && genreLabel(c.card_genre) !== selectedGenre.value) return false
-    if (selectedTag.value) {
-      const hay = `${c.title} ${c.subtitle || ''} ${c.summary || ''} ${(c.tags || []).join(' ')} ${c.card_mode || ''} ${c.has_custom_opening ? '定制开局页' : ''}`
-      if (!hay.includes(selectedTag.value)) return false
-    }
-    if (q) {
-      const hay = `${c.title} ${c.subtitle || ''} ${c.summary || ''} ${c.card_genre || ''}`.toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    return true
-  })
-  if (!list.length) return []
-  const k = offset.value % list.length
-  return [...list.slice(k), ...list.slice(0, k)]
-})
 
 const displayRanking = computed(()=>rankedCards.value.slice(0,7))
 const rankState=ref('loading')
@@ -145,7 +139,7 @@ onMounted(() => {
           v-for="s in recentSessions"
           :key="s.id"
           class="continue-chip"
-          @click="router.push(`/chat/${s.id}`)"
+          @click="router.push(sessionPath(s))"
         >
           <div class="avatar photo" :style="{ backgroundImage: `url(${resolveCover(sessionCard(s))})` }"></div>
           <div>
@@ -166,11 +160,11 @@ onMounted(() => {
             v-for="g in genres"
             :key="g"
             :class="selectedGenre === g ? 'on' : ''"
-            @click="selectedGenre = g; offset = 0"
+            @click="selectedGenre = g"
           >
             {{ g }}
           </button>
-          <button class="push" @click="offset += 3">↻ 换一批</button>
+          <button class="push" :disabled="busy" @click="load(more)">{{ more ? "再看一批" : "刷新" }}</button>
         </div>
 
         <!-- Secondary Hairline Tag Pills -->
@@ -206,10 +200,12 @@ onMounted(() => {
             <small>{{ genreLabel(c.card_genre) }} · {{ c.stats_plays || 0 }} 游玩</small>
           </div>
         </div>
+        <div v-else-if="busy" class="empty">正在寻找作品…</div>
         <div v-else class="empty">
           ✧ 没有找到匹配的已上架角色卡。
           <button class="soft" @click="selectedGenre = '全部'; selectedTag = ''; appStore.searchQuery = ''">清空筛选</button>
         </div>
+        <button v-if="more || failed" class="soft" :disabled="busy" @click="load(!!filteredCards.length)">{{failed?'重新加载':busy?'载入中…':'查看更多作品'}}</button>
       </div>
 
       <!-- Right Ranking Column (Real DB Ranking) -->

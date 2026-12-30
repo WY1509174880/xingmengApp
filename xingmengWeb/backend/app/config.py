@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_debug: bool = True
     core_v2_trials: bool = False
+    community_excerpts: bool = False
+    lite_stage_trials: bool = False
     app_host: str = "0.0.0.0"
     app_port: int = 8000
 

@@ -174,7 +174,7 @@ export const api = {
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== '' && v !== 'all') qs.set(k, String(v))
     })
-    return apiFetch<{ items: any[]; total?: number }>(`/api/v1/cards?${qs}`)
+    return apiFetch<{ items: any[]; total?: number; has_more?:boolean }>(`/api/v1/cards?${qs}`)
   },
   cardRanking: (period = 'day') => apiFetch<{ items: any[] }>(`/api/v1/cards/ranking?period=${period}`),
   getCard: (id: string) => apiFetch<any>(`/api/v1/cards/${id}`),
@@ -250,6 +250,7 @@ export const api = {
       branch_id: branchId, action_type: action.action_type ?? action.type,
       prop_key: action.prop_key, target_character: action.target_character, bg: action.bg, cg_key: action.cg_key,
     }),
+  peekProp:(sid:string,key:string)=>apiFetch<{text:string}>('/api/v1/sessions/'+sid+'/props/'+encodeURIComponent(key)),
   triggerStageAction: (
     sessionId: string,
     branchId: string,
@@ -264,11 +265,11 @@ export const api = {
       target_character,
       cg_key,
     }),
-  publishBook: (session_id: string, branch_id: string, title: string, theme_style = 'starlight') =>
-    jsonReq<any>('/api/v1/books', 'POST', { session_id, branch_id, title, theme_style, visibility: 'community' }),
+  previewBook: (data:Record<string, unknown>) => jsonReq<any>('/api/v1/books','POST',data),
+  publishBook: (id:string) => jsonReq<any>('/api/v1/books/'+id+'/publish','POST',{}),
 
-  // MODs, Community, Social, Notifications, AI Studio
   listMods: () => apiFetch<{ items: any[] }>('/api/v1/mods'),
+  modVisibility: (id:string,publicly:boolean)=>jsonReq<any>('/api/v1/mods/'+id+'/visibility','PATCH',{public:publicly}),
   createMod: (payload: Record<string, any>) => jsonReq<any>('/api/v1/mods', 'POST', payload),
   listCommunityPosts: (topic?: string) =>
     apiFetch<{ items: any[] }>(`/api/v1/community/posts${topic && topic !== '全部' ? `?topic=${encodeURIComponent(topic)}` : ''}`),

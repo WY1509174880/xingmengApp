@@ -24,6 +24,8 @@ def require_write_access(sess, request):
 
 
 def generation_version(sess, request):
+    if is_lite(sess) and getattr(sess,"view_mode",None) == "theater" and not get_settings().lite_stage_trials:
+        raise AppError("CORE_PROTOCOL", "剧场试演已关闭", 409)
     trial = is_trial(sess)
     protocol = request.core_protocol if request else 1
     if protocol != (3 if is_lite(sess) else 2 if trial else 1) or (trial and not get_settings().core_v2_trials):

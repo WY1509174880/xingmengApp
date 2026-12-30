@@ -92,10 +92,10 @@ async def test_theater_knowers_isolation_sse_rewrite_starmap_and_revision_guard(
     assert "<details>" in str(done1["raw_content"])
     assert "<details>" not in str(done1["narrative_text"])  # Stripped for prompt track!
 
-    # 4. Seamless switch theater <-> reading sharing exact same turns
+    # 4. Read-only theater history must not convert a new save to a story.
     sw = await client.patch(f"/api/v1/sessions/{sid}", headers=headers, json={"view_mode": "reading"})
-    assert sw.status_code == 200
-    assert sw.json()["view_mode"] == "reading"
+    assert sw.status_code == 403
+    assert (await client.get(f"/api/v1/sessions/{sid}",headers=headers)).json()["view_mode"] == "theater"
 
     # 5. Star Map Fork: fork parallel branch from turn1, reveal private ticket ONLY on fork branch
     fork_resp = await client.post(

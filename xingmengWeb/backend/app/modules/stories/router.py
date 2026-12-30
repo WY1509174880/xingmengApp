@@ -85,7 +85,7 @@ def _read_legacy_prompt(raw):
     return parsed.st_prompt, dual
 
 
-async def _active_prompt_mods(db, card, enabled_ids):
+async def _active_prompt_mods(db, card, enabled_ids, owner_id=None):
     from types import SimpleNamespace
     from app.db.models import StCardSource
 
@@ -93,7 +93,8 @@ async def _active_prompt_mods(db, card, enabled_ids):
     query = select(CardMod).where((CardMod.card_id == card.id) | CardMod.card_id.is_(None))
     active = [
         m for m in await db.scalars(query)
-        if str(m.id) in enabled or (not enabled and m.is_default_enabled and m.card_id == card.id)
+        if (m.card_id or not (m.config_json or {}).get("_xm_private") or m.author_id == owner_id)
+        and (str(m.id) in enabled or (not enabled and m.is_default_enabled and m.card_id == card.id))
     ]
     if not card.slug.startswith("st-") or "_st_prompt" in (card.opening_schema_json or {}):
         return active
@@ -487,6 +488,8 @@ async def _protect_trial_write(request: Request, session_id: uuid.UUID,
     # Chat and rewrite negotiate via their body. Other mutations use the Web client header.
     sess = await _get_owned_session(db, session_id, user)
     require_write_access(sess, request)
+    if is_lite(sess) and "/memory/" in request.url.path:
+        raise forbidden("Lite 存档不写入旧版记忆")
 
 
 _trial_write = [Depends(_protect_trial_write)]
@@ -551,7 +554,7 @@ async def create_session(
         raise not_found("角色卡不存在")
 
     trial = body.core_v2_trial or body.core_lite_trial
-    if body.core_lite_trial and card.card_mode == "native_theater":
+    if body.core_lite_trial and card.card_mode == "native_theater" and not get_settings().lite_stage_trials:
         raise AppError("LITE_READING_ONLY", "极简试演仅用于故事聊天", 400)
     if trial and (not get_settings().core_v2_trials or card.author_id != user.id):
         raise forbidden("V2 仅限已开放试演的本人角色卡")
@@ -568,6 +571,7 @@ async def create_session(
         opening_payload_json={k:v for k,v in body.opening_payload.items() if not k.startswith("_stage_") and k not in {"_xm_core_v2", "_xm_core_lite"}},
         enabled_mod_ids=body.enabled_mod_ids,
     )
+    sess.opening_payload_json = {**sess.opening_payload_json, "_xm_play_mode": view_mode}
     db.add(sess)
     await db.flush()
 
@@ -582,6 +586,8 @@ async def create_session(
 
     # Seed opening turn (verbatim raw_content)
     opening_raw = (body.opening_text or card.first_message or "").strip()
+    if view_mode == "theater" and not card.opening_html and card.first_message:
+        opening_raw = card.first_message.strip()
     initial_stage = dict((card.theater_manifest_json or {}).get("initial_stage") or {})
     if opening_raw:
         parsed = (parse_lite if body.core_lite_trial else parse_output if trial else parse_turn_output)(opening_raw)
@@ -668,6 +674,12 @@ async def list_sessions(
     if not include_archived:
         stmt = stmt.where(StorySession.is_archived.is_(False))
     rows = (await db.scalars(stmt.order_by(desc(StorySession.last_active_at)))).all()
+    # Cards outside the first discover page still need a lightweight resume tile.
+    cards = (await db.execute(select(Card.id, Card.title, Card.slug, Card.cover_url, Card.card_mode,
+                                     Card.card_genre, Card.summary).where(
+        Card.id.in_({s.card_id for s in rows}),
+        (Card.visibility.in_(["public","unlisted"])) | (Card.author_id == user.id)))).mappings()
+    tiles = {c["id"]: {**c, "id":str(c["id"])} for c in cards}
     branch_ids = [s.active_branch_id for s in rows if s.active_branch_id is not None]
     branch_turns: dict[uuid.UUID, int] = {}
     if branch_ids:
@@ -678,6 +690,7 @@ async def list_sessions(
             {
                 "id": str(s.id),
                 "card_id": str(s.card_id),
+                "card": tiles.get(s.card_id),
                 "title": s.title,
                 "view_mode": s.view_mode,
                 "active_branch_id": str(s.active_branch_id) if s.active_branch_id else None,
@@ -692,6 +705,35 @@ async def list_sessions(
             for s in rows
         ]
     }
+
+
+def _prop_items(card):
+    return [p for p in (card.theater_manifest_json or {}).get("private_props") or []
+            if isinstance(p, dict) and p.get("key")]
+
+
+def _stage_prompt(sess, card, state):
+    # S0 trial only. No passive inspection, player inventory or unrevealed text in the prompt.
+    if not is_lite(sess) or sess.view_mode != "theater":
+        return ""
+    revealed = set(state.get("revealed_props") or [])
+    lines = [str(p["fact_text"])[:1000] for p in _prop_items(card)
+             if p["key"] in revealed and p.get("fact_text")]
+    return ("\n【本分支玩家已公开的道具】\n" + "\n".join(lines)) if lines else ""
+
+
+@router.get("/sessions/{session_id}/props/{prop_key}")
+async def peek_prop(session_id: uuid.UUID, prop_key: str, user: User = Depends(get_current_user),
+                    db: AsyncSession = Depends(get_db)):
+    sess = await _get_owned_session(db, session_id, user)
+    card = await db.get(Card, sess.card_id)
+    if (sess.view_mode != "theater" or not card or card.visibility == "deleted" or
+            (card.author_id != user.id and card.visibility not in {"public", "unlisted"})):
+        raise not_found("道具不可用")
+    for prop in _prop_items(card):
+        if prop["key"] == prop_key:
+            return {"text": prop.get("player_text") or prop.get("fact_text") or ""}
+    raise not_found("道具不可用")
 
 
 @router.get("/sessions/{session_id}")
@@ -726,6 +768,8 @@ async def patch_session(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     sess = await _get_owned_session(db, session_id, user)
+    if (sess.opening_payload_json or {}).get("_xm_play_mode") and "view_mode" in body.model_fields_set and body.view_mode != sess.view_mode:
+        raise forbidden("存档模式不可更改")
     if body.model_key is not None:
         await _resolve_provider_config(db,body.model_key,user=user)
     for k, v in body.model_dump(exclude_unset=True).items():
@@ -835,8 +879,9 @@ async def trigger_stage_action(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Native theater interaction: e.g. reveal private prop -> updates L2 knowers[] & stage_state_json."""
+    """Commit an explicit player action to the active branch only."""
     sess = await _get_owned_session(db, session_id, user)
+    await db.refresh(sess, with_for_update=True)
     bid = body.branch_id or sess.active_branch_id
     if bid is None:
         raise AppError("BRANCH_REQUIRED", "会话未绑定分支", 400)
@@ -844,6 +889,14 @@ async def trigger_stage_action(
     if branch is None or branch.session_id != sess.id:
         raise not_found("分支不存在")
 
+    if bid != sess.active_branch_id:
+        raise st_operations.conflict()
+    if is_lite(sess) and sess.view_mode == "theater":
+        if not get_settings().lite_stage_trials:
+            raise forbidden("剧场试演已关闭")
+        card = await db.get(Card, sess.card_id)
+        if body.action_type == "reveal_prop" and not any(p["key"] == body.prop_key for p in _prop_items(card)):
+            raise not_found("道具不存在")
     updated_facts = 0
     if body.action_type == "reveal_prop" and body.prop_key:
         facts = (
@@ -901,7 +954,7 @@ async def chat_stream(
     sess = await _get_owned_session(db, session_id, user)
     trial = generation_version(sess, body)
     lite = is_lite(sess)
-    if lite:
+    if lite or sess.view_mode == "theater":
         # Serialize the check and commit even across workers. A lost response
         # must not let the same web request append to a newer branch head.
         await db.refresh(sess, with_for_update=True)
@@ -925,7 +978,7 @@ async def chat_stream(
 
     if sess.active_branch_id != bid:
         raise st_operations.conflict()
-    if lite and "expected_head_id" in body.model_fields_set and branch.head_turn_id != body.expected_head_id:
+    if (lite or sess.view_mode == "theater") and "expected_head_id" in body.model_fields_set and branch.head_turn_id != body.expected_head_id:
         raise AppError("STALE_TURN", "当前分支已有变化，请核对最新消息", 409)
 
     stages = {}
@@ -1011,7 +1064,7 @@ async def chat_stream(
 
     checkpoint("world")
     # Load active card/session MODs (preset, preflight_check, regex)
-    active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
+    active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids, user.id)
     prompt_history = [] if body.isolated_generation else [t for t in chain if t.turn_index-1 not in body.hidden_messages and not (t.inspector_json or {}).get("st", {}).get("is_hidden")]
     if trial:
         active_mods = _order_mods(active_mods, sess.enabled_mod_ids)
@@ -1029,7 +1082,8 @@ async def chat_stream(
         memory=memory,
         turn_chain=prompt_history,
         state_chain=[] if body.isolated_generation else chain,
-        inline_instructions=flow.instructions() if flow else "",
+        inline_instructions=(flow.instructions() if flow else "") + (
+            "" if body.isolated_generation else _stage_prompt(sess, card, prev_stage)),
         card_context=body.card_context,
         user_input=body.content,
         preset_instructions=preset_instructions,
@@ -1263,7 +1317,7 @@ async def rewrite_turn_stream(
     sess = await _get_owned_session(db, session_id, user)
     trial = generation_version(sess, body)
     lite = is_lite(sess)
-    if lite:
+    if lite or sess.view_mode == "theater":
         # Serialize the check and commit even across workers. A lost response
         # must not let the same web request append to a newer branch head.
         await db.refresh(sess, with_for_update=True)
@@ -1324,7 +1378,7 @@ async def rewrite_turn_stream(
         for w in (await db.scalars(select(WorldbookEntry).where(WorldbookEntry.card_id == card.id))).all()
         if str(w.id) not in disabled_wb
     ]
-    active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids)
+    active_mods = await _active_prompt_mods(db, card, sess.enabled_mod_ids, user.id)
     history = prior_chain[:-1] if has_input else prior_chain
     prompt_history = [] if options.get("isolated") else [
             t for t in history if t.turn_index-1 not in options.get("hidden", []) and not (t.inspector_json or {}).get("st", {}).get("is_hidden")
@@ -1345,7 +1399,8 @@ async def rewrite_turn_stream(
         memory=memory,
         turn_chain=prompt_history,
         state_chain=[] if options.get("isolated") else history,
-        inline_instructions=flow.instructions() if flow else "",
+        inline_instructions=(flow.instructions() if flow else "") + (
+            "" if options.get("isolated") else _stage_prompt(sess, card, turn.stage_state_json or {})),
         card_context=options.get("card_context", ""),
         user_input=user_input,
         preset_instructions=preset_instructions,
@@ -1676,6 +1731,7 @@ async def create_branch(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     sess = await _get_owned_session(db, session_id, user)
+    await db.refresh(sess, with_for_update=True)
     fork_turn = await db.get(StoryTurn, body.fork_from_turn_id)
     if fork_turn is None or fork_turn.is_deleted or fork_turn.session_id != sess.id:
         raise not_found("分叉源回合不存在")
@@ -1718,6 +1774,7 @@ async def activate_branch(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     sess = await _get_owned_session(db, session_id, user)
+    await db.refresh(sess, with_for_update=True)
     branch = await db.get(StoryBranch, branch_id)
     if branch is None or branch.session_id != sess.id:
         raise not_found("分支不存在")

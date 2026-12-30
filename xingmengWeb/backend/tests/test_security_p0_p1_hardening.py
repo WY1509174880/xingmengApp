@@ -121,11 +121,12 @@ async def test_p0_p1_security_and_billing_hardening(
     v_sess = (
         await client.post("/api/v1/sessions", headers=victim_hdr, json={"card_id": v_card_id})
     ).json()
+    turns = (await client.get(f"/api/v1/sessions/{v_sess['id']}/turns", headers=victim_hdr)).json()["items"]
     v_book = (
         await client.post(
             "/api/v1/books",
             headers=victim_hdr,
-            json={"session_id": v_sess["id"], "title": "私密日记", "visibility": "private"},
+            json={"session_id": v_sess["id"], "turn_ids": [turns[0]["id"]], "title": "私密日记", "visibility": "private"},
         )
     ).json()
     r_book_idor = await client.get(f"/api/v1/books/{v_book['id']}/export.html", headers=atk_hdr)

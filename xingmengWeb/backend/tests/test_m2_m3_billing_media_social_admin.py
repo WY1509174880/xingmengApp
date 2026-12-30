@@ -194,7 +194,7 @@ async def test_ai_studio_12_pack_rebate_storybook_notifications_and_admin_consol
         await client.post(
             "/api/v1/cards",
             headers=creator_h,
-            json={"title": "星海车站", "card_mode": "native_theater", "first_message": "晚风吹过站台。"},
+            json={"visibility": "public", "title": "星海车站", "card_mode": "native_theater", "first_message": "晚风吹过站台。"},
         )
     ).json()
     proj = (
@@ -242,14 +242,16 @@ async def test_ai_studio_12_pack_rebate_storybook_notifications_and_admin_consol
     assert notif_sum["categories"]["comment_reply"] == 1
 
     # 3. StoryBook (星梦成书) creation & HTML export
+    turns = (await client.get(f"/api/v1/sessions/{sess['id']}/turns", headers=reader_h)).json()["items"]
     book = (
         await client.post(
             "/api/v1/books",
             headers=reader_h,
-            json={"session_id": sess["id"], "title": "海风与晚霞", "theme_style": "paper"},
+            json={"session_id": sess["id"], "turn_ids": [turns[0]["id"]], "title": "海风与晚霞", "theme_style": "paper"},
         )
     ).json()
-    html_export = await client.get(f"/api/v1/books/{book['id']}/export.html")
+    assert (await client.get(f"/api/v1/books/{book['id']}/export.html")).status_code == 403
+    html_export = await client.get(f"/api/v1/books/{book['id']}/export.html", headers=reader_h)
     assert html_export.status_code == 200
     assert "海风与晚霞" in html_export.text
 

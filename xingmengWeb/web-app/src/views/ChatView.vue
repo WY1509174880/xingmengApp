@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionPath, availableModels } from "../stores/app"
 import { useConfirmAction } from '../confirmAction'
 const ask=useConfirmAction()
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -504,7 +505,7 @@ const sessionActionModal = ref<any>(null)
 const sessionActionBusy = ref(false)
 
 // The public /models endpoint already filters to chat and can omit purpose.
-const chatModels = computed(() => appStore.models.filter((x) => !x.purpose || x.purpose === 'chat'))
+const chatModels = computed(availableModels)
 const activeModelObj = computed(() => chatModels.value.find((m) => m.model_key === selectedModel.value))
 const activeModelLabel = computed(() => activeModelObj.value?.display_name || selectedModel.value || 'gemini-3.8-flash-1')
 const reportedWindow = ref(0)
@@ -609,6 +610,8 @@ async function loadChat() {
   loading.value = true
   try {
     const s = await api.getSession(sessionId.value)
+    if(s.id!==sessionId.value)return
+    if(s.view_mode==='theater'){await router.replace(sessionPath(s));return}
     session.value = s
     if(s.core_lite_trial && rightTab.value === "memory") rightTab.value = "worldbook"
     lastUsage.value={input:0,cached:0,output:0,stardust:0}
@@ -1156,7 +1159,7 @@ onBeforeUnmount(() => {
           >
             <button
               :class="['branch-item', s.id === sessionId ? 'on' : '']"
-              @click="router.push(`/chat/${s.id}`)"
+              @click="router.push(sessionPath(s))"
             >
               <span class="branch-title">{{ s.title }}</span>
               <span class="branch-meta">

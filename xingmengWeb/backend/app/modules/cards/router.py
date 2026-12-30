@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from app.modules.stories.inline import validate_slots
-from sqlalchemy import desc, select
+from sqlalchemy import any_, desc, exists, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.base import get_db
@@ -48,7 +48,7 @@ class CardCreateReq(InlineFields):
     state_slots_schema_json: dict[str, Any] = Field(default_factory=dict)
     planted_threads_json: list[dict[str, Any]] = Field(default_factory=list)
     theater_manifest_json: dict[str, Any] = Field(default_factory=dict)
-    visibility: str = Field(default="public", pattern="^(draft|pending_review|public|unlisted)$")
+    visibility: str = Field(default="draft", pattern="^(draft|pending_review|public|unlisted)$")
 
 
 class CardUpdateReq(InlineFields):
@@ -130,6 +130,7 @@ def _serialize_card(card: Card, include_full: bool = False) -> dict[str, Any]:
 async def list_cards(
     card_mode: str | None = Query(default=None),
     genre: str | None = Query(default=None),
+    target: str | None = None,
     tag: str | None = Query(default=None),
     q: str | None = Query(default=None),
     limit: int = Query(default=24, ge=1, le=100),
@@ -140,15 +141,33 @@ async def list_cards(
     if card_mode:
         stmt = stmt.where(Card.card_mode == card_mode)
     if genre:
-        names={"恋爱":"romance","悬疑":"mystery","治愈":"healing","都市":"urban","科幻":"scifi","奇幻":"fantasy","修仙":"xianxia","跑团":"rpg"}
-        stmt = stmt.where(Card.card_genre.in_([genre,names.get(genre,genre)]))
+        names={"恋爱":"romance","悬疑":"mystery","治愈":"healing","都市":"urban","科幻":"scifi","奇幻":"fantasy","修仙":"xianxia","群像":"ensemble","跑团":"rpg"}
+        stmt = stmt.where(Card.card_genre.in_([genre,names.get(genre,genre)] + (["sci-fi"] if genre=="科幻" else [])))
+    if target:
+        stmt = stmt.where((Card.slug == target) | (Card.id == uuid.UUID(target)) if _is_uuid(target)
+                          else Card.slug == target)
     if q:
-        stmt = stmt.where(Card.title.ilike(f"%{q}%") | Card.summary.ilike(f"%{q}%"))
-    stmt = stmt.order_by(desc(Card.recommend_weight), desc(Card.stats_plays), desc(Card.created_at),Card.id)
-    rows = (await db.scalars(stmt.offset(offset).limit(limit))).all()
+        term = f"%{q.strip()}%"
+        stmt = stmt.where(Card.title.ilike(term) | Card.summary.ilike(term) |
+                          Card.subtitle.ilike(term) | Card.card_genre.ilike(term))
     if tag:
-        rows = [c for c in rows if tag in (c.tags or [])]
-    return {"items": [_serialize_card(c) for c in rows], "count": len(rows)}
+        if db.get_bind().dialect.name == "postgresql":
+            stmt = stmt.where(tag == any_(Card.tags))
+        else:
+            tags = func.json_each(Card.tags).table_valued("value")
+            stmt = stmt.where(exists(select(1).select_from(tags).where(tags.c.value == tag)))
+    stmt = stmt.order_by(desc(Card.recommend_weight), desc(Card.stats_plays), desc(Card.created_at), Card.id)
+    rows = (await db.scalars(stmt.offset(offset).limit(limit + 1))).all()
+    return {"items": [_serialize_card(c) for c in rows[:limit]], "count": min(limit, len(rows)),
+            "has_more": len(rows) > limit}
+
+
+def _is_uuid(value):
+    try:
+        uuid.UUID(value)
+        return True
+    except ValueError:
+        return False
 
 
 @router.get("/cards/ranking")
@@ -225,6 +244,21 @@ async def get_card_detail(
     )
 
     payload = _serialize_card(card, include_full=True)
+    if not user or user.id != card.author_id:
+        payload.pop("system_prompt", None)
+        payload.pop("planted_threads_json", None)
+        schema = dict(card.opening_schema_json or {})
+        schema.pop("_st_prompt", None)
+        payload["opening_schema_json"] = schema
+        manifest = dict(card.theater_manifest_json or {})
+        payload["theater_manifest_json"] = {
+            key: manifest[key] for key in ("scene_image", "initial_stage", "choices", "reveal_image", "focus_x")
+            if key in manifest
+        }
+        payload["theater_manifest_json"]["private_props"] = [
+            {k: item[k] for k in ("key", "name", "cg_key") if k in item}
+            for item in manifest.get("private_props") or [] if isinstance(item, dict)
+        ]
     payload["worldbook_count"] = wb_count
     payload["assets"] = [
         {
@@ -303,6 +337,8 @@ async def update_card(
     if card.author_id != user.id and user.role not in {"operator", "super_admin"}:
         raise forbidden("仅创作者或管理员可编辑此角色卡")
 
+    if body.card_mode and body.card_mode != card.card_mode:
+        raise forbidden("作品类型不可更改，请另建作品")
     for field_name, value in body.model_dump(exclude_unset=True).items():
         setattr(card, field_name, value)
     card.has_inline_cot = detect_inline_cot(card.system_prompt, card.first_message)
@@ -578,25 +614,37 @@ async def delete_worldbook_entry(
 @router.get("/mods")
 async def list_public_mods(
     mod_type: str | None = Query(default=None),
+    user: User | None = Depends(get_optional_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     stmt = select(CardMod).where(CardMod.card_id.is_(None))
     if mod_type:
         stmt = stmt.where(CardMod.mod_type == mod_type)
     rows = (await db.scalars(stmt.order_by(desc(CardMod.is_official), desc(CardMod.created_at)))).all()
-    return {
-        "items": [
-            {
-                "id": str(m.id),
-                "mod_type": m.mod_type,
-                "name": m.name,
-                "is_official": m.is_official,
-                "config_json": m.config_json,
-                "is_default_enabled": m.is_default_enabled,
-            }
-            for m in rows
-        ]
-    }
+    items = []
+    for m in rows:
+        owner = bool(user and user.id == m.author_id)
+        private = (m.config_json or {}).get("_xm_private") is True
+        if not private or owner:
+            items.append(dict(id=str(m.id), mod_type=m.mod_type, name=m.name,
+                              is_official=m.is_official, config_json=m.config_json,
+                              is_default_enabled=m.is_default_enabled, mine=owner, private=private))
+    return {"items": items}
+
+
+class ModVisibility(BaseModel):
+    public: bool
+
+
+@router.patch("/mods/{mod_id}/visibility")
+async def change_mod_visibility(mod_id: uuid.UUID, body: ModVisibility,
+                                user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    mod = await db.get(CardMod, mod_id)
+    if not mod or mod.card_id is not None or mod.author_id != user.id:
+        raise not_found("找不到自建 MOD")
+    mod.config_json = {**mod.config_json, "_xm_private": not body.public}
+    await db.commit()
+    return {"private": not body.public}
 
 
 @router.post("/mods", status_code=201)
@@ -611,7 +659,7 @@ async def create_public_mod(
         mod_type=body.mod_type,
         name=safe_name,
         author_id=user.id,
-        config_json=body.config_json,
+        config_json={**body.config_json, "_xm_private": True},
         is_official=user.role in {"operator", "super_admin"},
         is_default_enabled=body.is_default_enabled,
     )

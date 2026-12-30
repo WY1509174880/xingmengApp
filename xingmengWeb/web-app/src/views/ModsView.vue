@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { sessionPath } from "../stores/app"
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useConfirmAction } from '../confirmAction'
 import { api } from '../api/client'
 import { appStore, showToast } from '../stores/app'
 
@@ -83,7 +85,7 @@ async function enableFor(s:any){
  await api.patchSession(s.id,{enabled_mod_ids:[...new Set([...defaults.filter((id:string)=>id!=='none'),selected.value.id])]})
  selected.value=null
  showToast('已启用，下一轮生效')
- router.push('/chat/'+s.id)
+ router.push(sessionPath(s))
  }catch(e:any){showToast(e.message)}
 }
 const displayMods = computed(() =>
@@ -96,6 +98,18 @@ const displayMods = computed(() =>
     .filter((m) => modCat.value === '全部' || m.cat === modCat.value),
 )
 
+const changing=ref('')
+const askVisibility=useConfirmAction()
+async function changeVisibility(m:any){
+  if(!await askVisibility(m.private?'公开 MOD':'撤回 MOD',m.private?'规则内容将公开，其他人可以在自己的存档中使用。':'撤回后，其他用户将无法继续加载这项 MOD。',m.private?'确认公开':'确认撤回'))return
+  if(changing.value)return
+  changing.value=m.id
+  try{
+    const result=await api.modVisibility(m.id,m.private)
+    m.private=result.private
+    appStore.mods=(await api.listMods()).items
+  }catch(e:any){showToast(e.message)}finally{changing.value=""}
+}
 async function createMod() {
   if (!form.value.name.trim() || !form.value.prompt.trim()) return showToast('请填写 MOD 名称与规则内容')
   saving.value = true
@@ -113,9 +127,9 @@ async function createMod() {
     form.value = { name: '', mod_type: 'preset', description: '', prompt: '' }
     postHistory.value = false
     showCreate.value = false
-    showToast('自定义 MOD 已发布上线')
+    showToast('已保存为私人 MOD，可先试用再公开')
   } catch (e: any) {
-    showToast('发布失败：' + e.message)
+    showToast('保存失败：' + e.message)
   } finally {
     saving.value = false
   }
@@ -161,11 +175,14 @@ async function createMod() {
       <article v-for="m in displayMods" :key="m.id" class="session12" style="padding: 22px">
         <div class="mod-card-meta">
           <span class="mod-badge">{{ m.cat }}</span>
-          <span>{{ m.is_official ? '官方' : '创作者' }}</span>
+          <span>{{ m.mine ? (m.private?'仅自己可见':'已公开') : m.is_official ? '官方' : '创作者' }}</span>
         </div>
         <h3 style="font-size: 18px; margin-bottom: 8px">{{ m.name }}</h3>
         <p style="font-size: 13.5px; min-height: 44px; margin-bottom: 16px">{{ m.desc }}</p>
-        <button class="soft" @click="selected=m">选择存档启用 →</button>
+        <div class="mod-actions">
+          <button class="soft" @click="selected=m">选择存档启用 →</button>
+          <button v-if="m.mine" class="mod-visibility" :disabled="!!changing" @click="changeVisibility(m)">{{ changing===m.id?'更新中…':m.private?'公开到广场':'撤回公开' }}</button>
+        </div>
       </article>
     </div>
     <div v-else class="empty">✧ 当前分类下暂无可用 MOD</div>
@@ -180,7 +197,7 @@ async function createMod() {
           <div class="com-modal-head">
             <div>
               <h2>创作自定义 MOD</h2>
-              <p>发布后可在聊天页针对单张角色卡独立挂载，不影响其他故事体验</p>
+              <p>先保存到私人区，可在自己的存档试用。确认公开后才进入广场。</p>
             </div>
             <button class="com-close" type="button" aria-label="关闭" @click="showCreate = false">✕</button>
           </div>
@@ -247,7 +264,7 @@ async function createMod() {
           <div class="com-modal-foot">
             <button class="com-btn-ghost" type="button" @click="showCreate = false">取消</button>
             <button class="com-btn-primary" type="button" :disabled="saving" @click="createMod">
-              {{ saving ? '正在发布…' : '创建并发布 MOD' }}
+              {{ saving ? '正在保存…' : '保存私人 MOD' }}
             </button>
           </div>
         </div>
@@ -257,6 +274,11 @@ async function createMod() {
 </template>
 
 <style scoped>
+.mod-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:auto}
+.mod-visibility{color:inherit;background:none;border:none;padding:9px 4px;font-size:13px;cursor:pointer}
+.mod-visibility:hover{text-decoration:underline;text-underline-offset:4px}
+.session12{min-width:0;overflow-wrap:anywhere}
+
 .mod-timing { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .mod-timing input { width: 16px; height: 16px; flex: none; accent-color: var(--xm-shine); }
 </style>

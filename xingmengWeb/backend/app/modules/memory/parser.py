@@ -108,6 +108,14 @@ def parse_turn_output(raw_content: str) -> ParsedTurnOutput:
             other.update(_slots(block))
     parts.append(raw_content[index:])
     narrative = re.sub(r"\n{3,}", "\n\n", _THINK_RE.sub("", "".join(parts))).strip()
+    # XML panels remain intact on the narrative and display tracks.
+    scan = re.sub(r"<(script|style|pre|code|textarea)\b[^>]*>.*?</\1\s*>|\x60{3}.*?\x60{3}|<!--.*?-->", "", narrative, flags=re.I | re.S)
+    for m in re.finditer(r"<([\w·]{1,24})>([^<>]{1,8192})</\1>", scan):
+        if m[1].lower() in {"div","aside","section","p","summary","span","body","html"}:
+            continue
+        pairs = dict(re.findall(r"(?m)^[ \t]*\[([^\]\n<>]{1,40})\][ \t]*[:：][ \t]*([^\n<>]+)", m[2]))
+        if len(pairs) >= 2:
+            named.setdefault(m[1], {}).update({k.strip(): v.strip() for k, v in pairs.items()})
     single = next(iter(named)) if len(named) == 1 else None
     return ParsedTurnOutput(raw_content, narrative, "\n\n".join(blocks) or None,
                             named[single] if single else ({} if named else other), single, named)

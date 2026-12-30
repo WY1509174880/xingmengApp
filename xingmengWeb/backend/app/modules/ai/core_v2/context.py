@@ -356,7 +356,7 @@ def compose(
         messages=messages,
         section_tokens=sections,
         total_tokens=total,
-        cache_prefix_tokens=sections["static_prefix"],
+        cache_prefix_tokens=sections.get("static_prefix", 0),
         memory_policy_applied="author_only" if lite else policy,
         worldbook_trace=selected.trace,
         wi_timers=selected.timers,

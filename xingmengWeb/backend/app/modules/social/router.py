@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import re
 import secrets
 import uuid
 from datetime import UTC, datetime, timedelta
@@ -26,6 +27,7 @@ from app.db.models import (
     PaymentOrder,
     Reaction,
     StoryBook,
+    StoryBranch,
     StorySession,
     SystemConfig,
     TurnUsageRecord,
@@ -49,7 +51,8 @@ class BookCreateReq(BaseModel):
     title: str = Field(min_length=1, max_length=120)
     subtitle: str | None = Field(default=None, max_length=200)
     theme_style: str = Field(default="starlight", pattern="^(starlight|paper|theater_poster)$")
-    visibility: str = Field(default="community", pattern="^(private|community)$")
+    visibility: str = Field(default="private", pattern="^private$")
+    turn_ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
 
 
 class CommentCreateReq(BaseModel):
@@ -145,54 +148,82 @@ async def get_wallet_ledger(
     }
 
 
-@router.post("/books", status_code=201)
-async def create_story_book(
-    body: BookCreateReq,
-    user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-) -> dict[str, Any]:
-    """Freeze a story branch into a formatted StoryBook (星梦成书) with bookmarked quotes & CGs."""
-    sess = await db.get(StorySession, body.session_id)
-    if sess is None or sess.user_id != user.id:
+# Never expose legacy whole-branch snapshots via anonymous reads.
+PUBLIC_EXCERPT = "excerpt_public"
+
+
+def _quote(text: str) -> str:
+    text = re.sub(r"<(script|style|details|think|thinking|template)\b[^>]*>.*?</\1\s*>|<!--.*?-->",
+                  "", text, flags=re.S | re.I)
+    return " ".join(re.sub(r"<[^>]+>", " ", text).split())
+
+
+async def _selected(db, user, session_id, branch_id, ids):
+    sess = await db.get(StorySession, session_id)
+    if not sess or sess.user_id != user.id or sess.is_deleted:
         raise not_found("会话不存在")
-    bid = body.branch_id or sess.active_branch_id
-    if bid is None:
+    branch = await db.get(StoryBranch, branch_id or sess.active_branch_id)
+    if not branch or branch.session_id != sess.id:
         raise not_found("分支不存在")
-
-    card = await db.get(Card, sess.card_id)
-    chain = await get_branch_turn_chain(db, sess.id, bid)
-    chapters: list[dict[str, Any]] = []
+    chain = await get_branch_turn_chain(db, sess.id, branch.id)
+    hidden = {i for t in chain for i in ((t.inspector_json or {}).get("hidden") or [])}
+    selected = set(ids)
+    chapters = []
     for t in chain:
-        chapters.append(
-            {
-                "turn_index": t.turn_index,
-                "role": t.role,
-                "text": t.narrative_text or t.raw_content,
-                "cg_url": (t.stage_state_json or {}).get("cg_url"),
-                "is_bookmarked": t.is_bookmarked,
-            }
-        )
+        if (t.id not in selected or t.is_deleted or t.role not in {"user", "assistant", "system_opening"}
+                or (t.inspector_json or {}).get("st", {}).get("is_hidden") or t.turn_index - 1 in hidden):
+            continue
+        text = _quote(t.raw_content or t.narrative_text or "")
+        if text:
+            chapters.append(dict(turn_id=str(t.id), revision=t.revision, role=t.role, text=text))
+    if not ids or len(chapters) != len(ids):
+        raise AppError("BOOK_SELECTION", "含重复、隐藏、无正文或不属于该分支的消息，请重新选择", 409)
+    return branch.id, chapters
 
-    book = StoryBook(
-        author_id=user.id,
-        session_id=sess.id,
-        branch_id=bid,
-        title=body.title,
-        subtitle=body.subtitle,
-        theme_style=body.theme_style,
-        cover_url=card.cover_url if card else None,
-        chapters_json=chapters,
-        visibility=body.visibility,
-    )
+
+@router.post("/books", status_code=201)
+async def create_story_book(body: BookCreateReq, user: User = Depends(get_current_user),
+                            db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    bid, chapters = await _selected(db, user, body.session_id, body.branch_id, body.turn_ids)
+    book = StoryBook(author_id=user.id, session_id=body.session_id, branch_id=bid,
+                     title=body.title, subtitle=body.subtitle, theme_style=body.theme_style,
+                     chapters_json=chapters, visibility="excerpt_draft")
     db.add(book)
     await db.commit()
-    return {
-        "id": str(book.id),
-        "title": book.title,
-        "theme_style": book.theme_style,
-        "chapter_count": len(chapters),
-        "visibility": book.visibility,
-    }
+    return {"id": str(book.id), "title": book.title, "theme_style": book.theme_style,
+            "chapter_count": len(chapters), "visibility": "private", "chapters": chapters,
+            "can_publish": get_settings().community_excerpts}
+
+
+@router.post("/books/{book_id}/publish")
+async def publish_story_book(book_id: uuid.UUID, user: User = Depends(get_current_user),
+                             db: AsyncSession = Depends(get_db)):
+    if not get_settings().community_excerpts:
+        raise forbidden("社区书摘暂未开放")
+    book = await db.scalar(select(StoryBook).where(StoryBook.id == book_id,
+                           StoryBook.author_id == user.id).with_for_update())
+    if not book:
+        raise not_found("书摘不存在")
+    if book.visibility == PUBLIC_EXCERPT:
+        return {"id": str(book.id), "visibility": "community"}
+    if book.visibility != "excerpt_draft":
+        raise forbidden("旧书请重新选择摘录并预览")
+    ids = [uuid.UUID(ch["turn_id"]) for ch in book.chapters_json]
+    _, chapters = await _selected(db, user, book.session_id, book.branch_id, ids)
+    if chapters != book.chapters_json:
+        raise AppError("BOOK_CHANGED", "对话已变更，请重新预览", 409)
+    await check_text_safety(db, book.title, field_name="书名")
+    if book.subtitle:
+        await check_text_safety(db, book.subtitle, field_name="题记")
+    for chapter in chapters:
+        await check_text_safety(db, chapter["text"], field_name="书摘")
+    db.add(CommunityPost(id=book.id, author_id=user.id, topic="星梦成书",
+                         title="【星梦成书】" + book.title,
+                         body=f"{book.subtitle or ''} · 共收录 {len(chapters)} 条书摘",
+                         excerpt_quote=chapters[0]["text"][:96]))
+    book.visibility = PUBLIC_EXCERPT
+    await db.commit()
+    return {"id": str(book.id), "visibility": "community"}
 
 
 @router.get("/books")
@@ -203,7 +234,7 @@ async def list_community_books(
     rows = (
         await db.scalars(
             select(StoryBook)
-            .where(StoryBook.visibility == "community")
+            .where(StoryBook.visibility == PUBLIC_EXCERPT, get_settings().community_excerpts)
             .order_by(desc(StoryBook.created_at))
             .limit(limit)
         )
@@ -233,8 +264,8 @@ async def export_book_html(
     book = await db.get(StoryBook, book_id)
     if book is None:
         raise not_found("成书不存在")
-    if book.visibility != "community" and (
-        user is None or (book.author_id != user.id and user.role not in {"operator", "super_admin", "moderator"})
+    if not (book.visibility == PUBLIC_EXCERPT and get_settings().community_excerpts) and (
+        user is None or book.author_id != user.id
     ):
         raise forbidden("该私有成书仅作者本人可导出")
     bg = "#0c1222" if book.theme_style == "starlight" else ("#f7f3eb" if book.theme_style == "paper" else "#12101a")
@@ -489,6 +520,10 @@ async def delete_book(
         raise not_found("成书不存在")
     if book.author_id != user.id:
         raise forbidden("仅作者可删除成书")
+    if book.visibility == PUBLIC_EXCERPT:
+        post = await db.get(CommunityPost, book.id)
+        if post and post.author_id == user.id:
+            post.status = "hidden"
     await db.delete(book)
     await db.commit()
     return {"ok": True}
@@ -772,6 +807,13 @@ async def submit_content_report(
     return {"id": str(rep.id), "status": rep.status}
 
 
+def _visible_post():
+    visible = CommunityPost.status == "visible"
+    if not get_settings().community_excerpts:
+        visible = visible & ~select(StoryBook.id).where(StoryBook.id == CommunityPost.id).exists()
+    return visible
+
+
 @router.get("/community/posts")
 async def list_community_posts(
     post_id: uuid.UUID | None = None,
@@ -780,9 +822,10 @@ async def list_community_posts(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     stmt = (
-        select(CommunityPost, User.nickname, User.avatar_url)
+        select(CommunityPost, User.nickname, User.avatar_url, Card.title, Card.cover_url, Card.card_genre, Card.slug)
+        .outerjoin(Card, (Card.id == CommunityPost.card_id) & (Card.visibility == "public"))
         .join(User, User.id == CommunityPost.author_id)
-        .where(CommunityPost.status == "visible")
+        .where(_visible_post())
     )
     if post_id:
         stmt = stmt.where(CommunityPost.id == post_id)
@@ -797,6 +840,8 @@ async def list_community_posts(
                 "author_nickname": nick,
                 "author_avatar": avatar,
                 "card_id": str(p.card_id) if p.card_id else None,
+                "card": dict(id=str(p.card_id), title=title, cover_url=cover, card_genre=genre, slug=slug)
+                        if title else None,
                 "topic": p.topic,
                 "title": p.title,
                 "body": p.body,
@@ -805,7 +850,7 @@ async def list_community_posts(
                 "stats_comments": p.stats_comments,
                 "created_at": p.created_at.isoformat(),
             }
-            for p, nick, avatar in rows
+            for p, nick, avatar, title, cover, genre, slug in rows
         ]
     }
 
@@ -836,6 +881,8 @@ async def list_community_post_comments(
     post_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
+    if not await db.scalar(select(CommunityPost.id).where(CommunityPost.id == post_id, _visible_post())):
+        raise not_found("帖子不存在")
     rows = (
         await db.execute(
             select(CommunityPostComment, User.nickname)
@@ -865,8 +912,8 @@ async def create_community_post_comment(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    post = await db.get(CommunityPost, post_id)
-    if post is None or post.status != "visible":
+    post = await db.scalar(select(CommunityPost).where(CommunityPost.id == post_id, _visible_post()))
+    if post is None:
         raise not_found("帖子不存在")
     safe_content = await check_text_safety(db, body.content, field_name="评论内容")
     c = CommunityPostComment(post_id=post.id, user_id=user.id, content=safe_content)
@@ -882,7 +929,7 @@ async def toggle_post_like(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    post = await db.get(CommunityPost, post_id)
+    post = await db.scalar(select(CommunityPost).where(CommunityPost.id == post_id, _visible_post()))
     if post is None:
         raise not_found("帖子不存在")
     existing = await db.scalar(

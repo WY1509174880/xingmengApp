@@ -12,6 +12,7 @@ export interface AppState {
   redis: boolean
   theme: ThemeName
   user: any | null
+  cardsMore: boolean
   cards: any[]
   sessions: any[]
   models: any[]
@@ -45,6 +46,7 @@ export const appStore = reactive<AppState>({
     ? (localStorage.getItem('xm_theme') as ThemeName)
     : 'dark'),
   user: null,
+  cardsMore:false,
   cards: [],
   sessions: [],
   models: [],
@@ -177,8 +179,10 @@ export function genreLabel(g?: string): string {
   return GENRE_ZH[g.trim().toLowerCase()] || g
 }
 
+let refreshGeneration = 0
 export function resetIdentity(){
-  Object.assign(appStore,{user:null,sessions:[],unread:null,notifications:[],favorites:[],mine:[],searchQuery:'',ledgerModalOpen:false,proModalOpen:false})
+  refreshGeneration++
+  Object.assign(appStore,{user:null,mods:[],sessions:[],unread:null,notifications:[],favorites:[],mine:[],searchQuery:'',ledgerModalOpen:false,proModalOpen:false})
   for (const k of Object.keys(localStorage)) if (/^xm_(draft|position|card_mods|access_token|refresh_token)/.test(k)) localStorage.removeItem(k)
 }
 async function ensureAuth() {
@@ -208,35 +212,40 @@ export async function favorite(id:string){
 
 export async function refreshAll() {
   applyTheme()
+  const request = ++refreshGeneration
   try {
     const rd = await api.ready()
+    if (request !== refreshGeneration) return
     appStore.online = true
     appStore.postgres = !!rd.postgres
     appStore.redis = !!rd.redis
-    const [cardsR, modelsR, taxR, banR, updR, plansR, modsR] = await Promise.all([
-      allCards(),
-      api.listModels(),
-      api.listTaxonomies(),
-      api.listBanners('web'),
-      api.checkUpdate().catch(() => ({})),
-      api.listPlans(),
-      api.listMods(),
+    // Optional shelves must not gate first paint or overwrite a newer identity.
+    const shelves = Promise.all([
+      api.listTaxonomies().then(r => {if (request === refreshGeneration) appStore.taxonomies = r.items || []}),
+      api.listBanners('web').then(r => {if (request === refreshGeneration) appStore.banners = r.items || []}),
+      api.listPlans().then(r => {if (request === refreshGeneration) appStore.plans = r.items || []}),
+      api.listMods().then(r => {if (request === refreshGeneration) appStore.mods = r.items || []}),
+    ].map(p => p.catch(() => undefined)))
+    const [cardsR, modelsR, update] = await Promise.all([
+      api.listCards({limit:24}).catch(()=>({items:[],has_more:false})),
+      api.listModels().catch(()=>({items:[]})),
+      api.checkUpdate().catch(() => ({maintenance:null})),
     ])
+    if (request !== refreshGeneration) return
+    appStore.cardsMore = !!cardsR.has_more
     appStore.cards = cardsR.items || []
     appStore.models = modelsR.items || []
-    appStore.taxonomies = taxR.items || []
-    appStore.banners = banR.items || []
-    appStore.plans = plansR.items || []
-    appStore.mods = modsR.items || []
-    appStore.maintenance = updR.maintenance || null
+    appStore.maintenance = update.maintenance || null
     if (getToken()) {
       await ensureAuth()
-      await syncPersonal()
+      if (request !== refreshGeneration) return
       const [sessR, notifR] = await Promise.all([
         api.listSessions(true),
-        api.listNotifications(),
+        api.listNotifications().catch(()=>({items:[]})),
         refreshUnread(),
+        syncPersonal().catch(()=>showToast("个人作品加载失败")),
       ])
+      if (request !== refreshGeneration) return
       appStore.sessions = sessR.items || []
       appStore.notifications = notifR.items || []
     }
@@ -247,11 +256,13 @@ export async function refreshAll() {
     ) {
       applyTheme(appStore.user.theme_pref)
     }
+    await Promise.race([shelves, new Promise(resolve => setTimeout(resolve, 180))])
   } catch {
+    if (request !== refreshGeneration) return
     appStore.online = false
     showToast('部分数据加载失败，请重试')
   } finally {
-    appStore.ready = true
+    if (request === refreshGeneration) appStore.ready = true
   }
 }
 
@@ -279,17 +290,17 @@ export async function refreshSessions() {
   }
 }
 
-async function allCards(){
-  const items:any[]=[]
-  for(let offset=0;;offset+=100){
-    const page=await api.listCards({limit:100,offset})
-    items.push(...page.items)
-    if(page.items.length<100) return {items}
-  }
+export function sessionPath(s:any):string {
+  return (s.view_mode==='theater'?'/stage/':'/chat/')+s.id
 }
+export function availableModels(){
+  return appStore.models.filter(x=>(!x.purpose||x.purpose==='chat') && x.provider_enabled!==false)
+}
+
 export async function refreshCards() {
   try {
-    const r = await allCards()
+    const r = await api.listCards({limit:24})
+    appStore.cardsMore=!!r.has_more
     appStore.cards = r.items || []
     await syncPersonal()
   } catch {

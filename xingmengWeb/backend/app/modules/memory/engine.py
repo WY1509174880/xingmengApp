@@ -252,8 +252,17 @@ def _project_audiences(facts):
 def addressed_character(text, names):
     """Identify an explicitly addressed known character. Avoid guessing in groups."""
     import re
+    # Prefer a complete known name, including names containing 和.
+    for name in sorted({n for n in names if n and n not in {"public","player"}}, key=len, reverse=True):
+        known = re.search(r"(?:问|只对|仅给|只给)\s*" + re.escape(name), text)
+        if known:
+            tail = text[known.end():].lstrip()
+            if re.match(r"和|与|及|还有|、", tail):
+                return None
+            if not any(other and other != name and other in tail for other in names):
+                return name
     # A narrowly delimited addressee can be new to the story, before any L2 job completes.
-    direct=re.search(r"(?:只问|单独问|当面问|私下问|仅问|询问|我问|只对|仅给|只给)\s*([\w·‧]{1,16}?)(?=[：:“「，,]|发私信|私信)",text)
+    direct=re.search(r"(?:只问|单独问|当面问|私下问|仅问|询问|我问|只对|仅给|只给)\s*([\w·‧]{1,16}?)(?=[：:“「，,]|发私信|私信|是谁|是否|能否)",text)
     if direct and not re.search(r"和|以及|还有|与|众人|大家|所有人|他们|她们|两人|谁|对方|自己",direct[1]):
         return direct[1]
     mentioned = {name for name in names if name and name not in {"player", "public"} and name in text}

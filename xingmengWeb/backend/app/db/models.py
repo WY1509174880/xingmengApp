@@ -177,7 +177,7 @@ class Card(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     planted_threads_json: Mapped[list[dict[str, Any]]] = mapped_column(JSONType(), default=list, nullable=False)
     theater_manifest_json: Mapped[dict[str, Any]] = mapped_column(JSONType(), default=dict, nullable=False)
 
-    visibility: Mapped[str] = mapped_column(String(24), default="public", nullable=False, index=True)
+    visibility: Mapped[str] = mapped_column(String(24), default="draft", nullable=False, index=True)
     recommend_weight: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     stats_likes: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     stats_plays: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

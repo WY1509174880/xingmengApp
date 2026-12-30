@@ -190,7 +190,7 @@ async def test_anti_spoiler_clues_dual_lens_and_delete_memory_safety(
             "/api/v1/cards",
             headers=creator_h,
             json={
-                "title": "雨夜约定",
+                "title": "雨夜约定", "visibility": "public",
                 "card_mode": "native_theater",
                 "card_genre": "mystery",
                 "first_message": "雨一直下。",

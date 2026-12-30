@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sessionPath, availableModels } from "../stores/app"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, SANDBOX_ORIGIN } from '../api/client'
@@ -77,7 +78,7 @@ const stageHeaderTitle = computed(() => {
 })
 const ratingDist=computed(()=>total.value?[5,4,3,2,1].map(k=>Math.round((counts.value[k]||0)*100/total.value)):[])
 const hotComments = computed(() => [...comments.value].slice(0, 2))
-const chatModels = computed(() => appStore.models.filter((x) => x.purpose === 'chat'))
+const chatModels = computed(availableModels)
 const activeModelLabel = computed(() => {
   const m = chatModels.value.find((x) => x.model_key === selectedModel.value)
   return m?.display_name || selectedModel.value || 'gemini-3.8-flash-1'
@@ -99,7 +100,7 @@ async function loadCard() {
     comments.value = cm.items || []
     counts.value=cm.ratings || {}
     formPlace.value = c.subtitle || c.title || ''
-    formStory.value = c.first_message || c.summary || ''
+    formStory.value = c.first_message || (c.card_mode==='native_theater'?'':c.summary) || ''
     if (!selectedModel.value && chatModels.value.length) {
       selectedModel.value = chatModels.value[0].model_key
     }
@@ -133,7 +134,7 @@ async function startSession(openingText: string, fields:Record<string,unknown>={
     try{copyOpening(openingScope.value,[appStore.user.id,sess.id,sess.active_branch_id].join('_'))}
     catch{showToast('卡内存档未能迁移，请检查浏览器空间')}
     if(quickMsg.value.trim()) sessionStorage.setItem('xm_first_'+sess.id,quickMsg.value.trim())
-    router.push('/chat/'+sess.id)
+    router.push(sessionPath(sess))
   } catch (e: any) {
     showToast('创建会话失败：' + e.message)
   } finally {
@@ -145,7 +146,7 @@ function submitFallbackOpening() {
   const lines = [`玩家称呼：${formRole.value}`, `开场地点：${formPlace.value}`]
   if (formExtra.value.trim()) lines.push(`补充设定：${formExtra.value.trim()}`)
   const text = `【人物设定】\n${lines.join('\n')}\n\n【故事开场】\n${formStory.value}`
-  startSession(text)
+  startSession(card.value?.card_mode==='native_theater'?formStory.value:text)
 }
 
 async function submitComment() {
@@ -229,7 +230,7 @@ watch(cardId, loadCard)
         <button class="soft stage-theme-btn" @click="toggleTheme">
           {{ appStore.theme === 'sakura' ? '✿ 樱梦' : appStore.theme === 'light' ? '☀ 晨光' : '☾ 星夜' }}
         </button>
-        <button v-if="cardSessions.length" class="soft" @click="router.push(`/chat/${cardSessions[0].id}`)">
+        <button v-if="cardSessions.length" class="soft" @click="router.push(sessionPath(cardSessions[0]))">
           继续上次
         </button>
         <button class="stage-icon-btn" title="收藏" v-if="card.visibility==='public'" @click="toggleLike">{{appStore.favorites.some(f=>f.id===card.id)?'♥':'♡'}}</button>
@@ -346,7 +347,7 @@ watch(cardId, loadCard)
               v-for="s in cardSessions.slice(0, 6)"
               :key="s.id"
               class="ss-sess"
-              @click="router.push(`/chat/${s.id}`)"
+              @click="router.push(sessionPath(s))"
             >
               <span class="ss-dot"></span>
               <span class="ss-sess-t">

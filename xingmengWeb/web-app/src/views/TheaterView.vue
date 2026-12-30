@@ -1,28 +1,22 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { api } from '../api/client'
-import { appStore, genreLabel, refreshSessions, resolveCover, resolveScene, showToast } from '../stores/app'
+import { appStore, genreLabel, resolveCover, resolveScene } from '../stores/app'
+
+import { useCatalog } from '../stores/catalog'
 
 const router = useRouter()
 const selectedMood = ref('全部')
-const busyCardId = ref('')
 
-const theaterCards = computed(() => {
-  const native = appStore.cards.filter((c) => c.card_mode === 'native_theater')
-  return native
-})
-
-const moods=computed(()=>['全部',...new Set(theaterCards.value.map(c=>genreLabel(c.card_genre)))])
-const filteredCards = computed(() => {
-  if (selectedMood.value === '全部') return theaterCards.value
-  return theaterCards.value.filter(c=>genreLabel(c.card_genre)===selectedMood.value)
-})
-
-const heroCard = computed(() => theaterCards.value[0] || null)
+const {rows:filteredCards,more,busy,failed,load}=useCatalog(()=>({
+  card_mode:'native_theater',genre:selectedMood.value==='全部'?undefined:selectedMood.value,
+  q:appStore.searchQuery.trim()||undefined
+}))
+const moods=computed(()=>['全部',...new Set([selectedMood.value,...appStore.taxonomies.filter(t=>t.kind==='genre').map(t=>genreLabel(t.name)),...filteredCards.value.map(c=>genreLabel(c.card_genre))].filter(x=>x!=='全部'))])
+const heroCard=computed(()=>filteredCards.value[0]||null)
 
 function findSessionForCard(cardId: string) {
-  return appStore.sessions.find((s) => s.card_id === cardId && !s.is_archived) || null
+  return appStore.sessions.find((s) => s.card_id === cardId && s.view_mode==='theater' && !s.is_archived) || null
 }
 
 function stageBackdrop(card: any): string {
@@ -33,27 +27,15 @@ function stageBackdrop(card: any): string {
 }
 
 async function enterStage(card: any) {
-  if (!card || busyCardId.value) return
+  if (!card) return
   if(!appStore.user)return router.push('/auth?redirect=/theater')
   const existing = findSessionForCard(card.id)
   if (existing) {
     router.push(`/stage/${existing.id}`)
     return
   }
-  busyCardId.value = card.id
-  try {
-    const sess = await api.createSession({
-      card_id: card.id,
-      title: `${card.title} · 剧场主线`,
-      opening_text: card.first_message || card.summary || `【剧场开场】${card.title}`,
-    })
-    await refreshSessions()
-    router.push(`/stage/${sess.id}`)
-  } catch (e: any) {
-    showToast('进入剧场失败：' + e.message)
-  } finally {
-    busyCardId.value = ''
-  }
+  // One entry point for the real opening form, model and enabled MODs.
+  await router.push('/card/'+card.id)
 }
 </script>
 
@@ -79,17 +61,17 @@ async function enterStage(card: any) {
           形态：<b>原生视觉舞台 · 信息不对称道具揭示 · 定格 CG</b>
         </div>
         <div class="th-actions">
-          <button class="cta" :disabled="busyCardId === heroCard.id" @click="enterStage(heroCard)">
+          <button class="cta" @click="enterStage(heroCard)">
             {{ findSessionForCard(heroCard.id) ? '继续剧场演出' : '进入剧场演出' }} →
           </button>
           <button
             v-if="findSessionForCard(heroCard.id)"
             class="soft"
-            @click="router.push(`/chat/${findSessionForCard(heroCard.id).id}`)"
+            @click="router.push(`/stage/${findSessionForCard(heroCard.id).id}?history=1`)"
           >
-            切换原文阅读
+            只读回想
           </button>
-          <button class="soft" @click="router.push(`/card/${heroCard.id}`)">查看作者详情页</button>
+          <button class="soft" @click="router.push(`/card/${heroCard.id}?history=1`)">查看作者详情页</button>
         </div>
       </div>
     </section>
@@ -132,16 +114,15 @@ async function enterStage(card: any) {
             <button
               class="cta"
               style="flex: 1; justify-content: center"
-              :disabled="busyCardId === c.id"
               @click="enterStage(c)"
             >
               {{ findSessionForCard(c.id) ? '继续演出' : '开始演出' }}
             </button>
-            <button class="soft" @click="router.push(`/card/${c.id}`)">详情</button>
+            <button class="soft" @click="router.push(`/card/${c.id}?history=1`)">详情</button>
             <button
               v-if="findSessionForCard(c.id)"
               class="soft"
-              @click="router.push(`/chat/${findSessionForCard(c.id).id}`)"
+              @click="router.push(`/stage/${findSessionForCard(c.id).id}?history=1`)"
             >
               原文
             </button>
@@ -149,6 +130,7 @@ async function enterStage(card: any) {
         </div>
       </article>
     </section>
-    <div v-else class="empty">✧ 暂无已上架的原生剧场作品</div>
+    <div v-else class="empty">{{busy?'正在载入剧场…':'✧ 暂无已上架的原生剧场作品'}}</div>
+    <button v-if="more||failed" :disabled="busy" class="soft" @click="load(!!filteredCards.length)">{{failed?'重新加载':'更多演出'}}</button>
   </main>
 </template>
