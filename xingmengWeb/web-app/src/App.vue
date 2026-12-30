@@ -8,7 +8,7 @@ import { appStore, refreshAll } from './stores/app'
 
 const route = useRoute()
 const isImmersive = computed(
-  () => route.name === 'chat' || route.name === 'card' || route.name === 'stage' || route.name === 'auth',
+  () => route.name === 'ai-studio' || route.name === 'chat' || route.name === 'card' || route.name === 'stage' || route.name === 'auth',
 )
 
 window.addEventListener('storage', event=>{

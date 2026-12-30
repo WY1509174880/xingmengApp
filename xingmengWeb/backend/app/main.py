@@ -24,6 +24,7 @@ from app.modules.cards.router import router as cards_router
 from app.modules.media.router import router as media_router
 from app.modules.social.router import router as social_router
 from app.modules.stories.router import router as stories_router
+from app.modules.theater.router import router as theater_router
 from app.shared.arq_pool import close_arq_pool, init_arq_pool
 from app.shared.errors import AppError
 from app.shared.security import decode_access_token
@@ -182,6 +183,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(cards_router)
     app.include_router(stories_router)
+    app.include_router(theater_router)
     app.include_router(media_router)
     app.include_router(social_router)
     app.include_router(public_app_router)

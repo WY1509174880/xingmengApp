@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_debug: bool = True
     core_v2_trials: bool = False
+    theater_review_enabled: bool = False
+    theater_ai_creators: str = ""
+    theater_grok_api_key: str = ""
+    theater_grok_helper: str = ""  # optional dev-only credential helper
     community_excerpts: bool = False
     lite_stage_trials: bool = False
     app_host: str = "0.0.0.0"
