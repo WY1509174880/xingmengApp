@@ -152,6 +152,11 @@ def compose_story_v3(
     solo_actor = eff_cast[0] if len(eff_cast) == 1 else None
 
     # Build clean prompt history & memory-free Worldbook scan copies (NEVER mutates stored raw_content!)
+    # Every historical assistant turn strips redundant memory/note blocks deterministically so Layer 3
+    # stays 100% byte-stable for Prefix Cache; latest note/table format reference is moved to Layer 4!
+    asst_ids = [t.id for t in turn_chain if t.role != "user"]
+    latest_asst_id = asst_ids[-1] if (asst_ids and not managed_memory_delta) else None
+    latest_note_ref = ""
     history: list[tuple[Any, dict[str, str]]] = []
     scan_turns: list[Any] = []
     folded_private_turns = 0
@@ -172,10 +177,17 @@ def compose_story_v3(
             scan_turns.append(copy_turn(t, ""))
             continue
 
-        # Strip redundant memory tables from historical assistant turns (managed cleanly in Layer 2 & 4!)
-        prompt_text = strip_memory_sections_for_prompt(raw) if not is_user else raw
-        # Worldbook scanner skips BOTH memory tables AND dense numeric scoreboards!
-        scan_text = scan_copy(prompt_text) if not is_user else prompt_text
+        # Always strip redundant memory/note tables from Layer 3 history so Prefix Cache stays byte-stable!
+        stripped_mem = strip_memory_sections_for_prompt(raw) if not is_user else raw
+        if not is_user and t.id == latest_asst_id and len(raw) > len(stripped_mem) + 20:
+            # Keep the latest visible turn's note/table snapshot in Layer 4 as a format reference
+            # (never leaks private turns because private turns already hit `continue` above!)
+            tail_excerpt = raw[len(stripped_mem) :].strip()
+            if tail_excerpt:
+                latest_note_ref = tail_excerpt[:1600]
+        prompt_text = stripped_mem
+        # Worldbook scanner ALWAYS skips BOTH memory tables AND dense numeric scoreboards!
+        scan_text = scan_copy(stripped_mem) if not is_user else raw
         scan_turns.append(copy_turn(t, plain(scan_text)))
 
         if prompt_text.strip():
@@ -300,6 +312,8 @@ def compose_story_v3(
         )
     if prompt_state and values not in static_prefix and all(values not in s for _, _, s in depth_entries):
         dyn_parts.append("【分支变量】" + values)
+    if latest_note_ref and not managed_memory_delta and not folded_private_turns:
+        dyn_parts.append("【上轮状态/笔记区块参考（延续原格式更新）】\n" + latest_note_ref)
     if managed_memory_delta:
         dyn_parts.append(_MANAGED_DELTA_INSTRUCTION)
     if check_rules:

@@ -120,7 +120,7 @@ async function startSession(openingText: string, fields:Record<string,unknown>={
     const finalOpening = openingText.trim()
     const sess = await api.createSession({
       card_id: card.value.id,
-      ...(route.query.core==='lite' ? {core_lite_trial:true} : route.query.core==='v2' ? {core_v2_trial:true} : {}),
+      ...(route.query.core==='lite' ? {core_lite_trial:true} : route.query.core==='v2' ? {core_v2_trial:true} : {core_v3_trial:true}),
       preflight_level:localStorage.getItem('xm_card_mods_'+appStore.user.id+'_'+card.value.id+'_preflight')||undefined,
       title: `${card.value.title} · ${route.query.core==='lite'?'极简试演':route.query.core==='v2'?'V2 试演':'新开局'}`,
       enabled_mod_ids:JSON.parse(localStorage.getItem('xm_card_mods_'+appStore.user.id+'_'+card.value.id)||'[]'),

@@ -15,6 +15,7 @@ import ThemeAmbientCanvas from '../components/ThemeAmbientCanvas.vue'
 import StarMapModal from '../components/StarMapModal.vue'
 import StoryBookModal from '../components/StoryBookModal.vue'
 import CardModDrawer from '../components/CardModDrawer.vue'
+import StoryV3MemoryDrawer from '../components/StoryV3MemoryDrawer.vue'
 import { appStore, coverStyle, genreLabel, refreshSessions, refreshUserAndWallet, resolveScene, showToast, toggleTheme } from '../stores/app'
 
 const route = useRoute()
@@ -110,7 +111,7 @@ async function chooseOpening(index:number) {
   try {
     const created=await api.createSession({
       card_id:session.value.card_id,title:card.value.title+' · 开场 '+(index+1),
-      ...(session.value.core_lite_trial ? {core_lite_trial:true} : session.value.core_v2_trial ? {core_v2_trial:true} : {}),
+      ...(session.value.core_v3_trial ? {core_v3_trial:true, managed_memory_delta:Boolean(session.value.managed_memory_delta)} : session.value.core_lite_trial ? {core_lite_trial:true} : session.value.core_v2_trial ? {core_v2_trial:true} : {}),
       opening_text:opening,enabled_mod_ids:session.value.enabled_mod_ids,preflight_level:session.value.preflight_level,
       model_key:selectedModel.value||undefined
     })
@@ -327,8 +328,14 @@ function stopStreamTicker() {
   }
 }
 
+const v3MemRefreshKey = ref(0)
+
 async function refreshMemorySilent(highlightIfChanged = false) {
   if (!session.value || session.value.core_lite_trial) return false
+  if (session.value.core_v3_trial) {
+    v3MemRefreshKey.value += 1
+    return true
+  }
   const before = scope.value
   const prevTotal = l2List.value.length + l3List.value.length
   const data = await api.fetchMemory(session.value.id, session.value.active_branch_id).catch(() => null)
@@ -351,6 +358,10 @@ let memoryPoll = 0
 function scheduleMemoryRefresh() {
   clearMemTimers()
   if (session.value?.core_lite_trial) return
+  if (session.value?.core_v3_trial) {
+    v3MemRefreshKey.value += 1
+    return
+  }
   const token = ++memoryPoll
   const startScope = scope.value
   const waits = [2400, 3800, 5500, 8000, 12000, 15000, 18000]
@@ -717,7 +728,7 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_lite_trial ? {core_protocol:3,expected_head_id:previousId ?? null} : {}), isolated_generation:isolated },
+      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_v3_trial ? {core_protocol:4} : session.value.core_lite_trial ? {core_protocol:3,expected_head_id:previousId ?? null} : {}), isolated_generation:isolated },
       {
         signal: abortCtrl.value.signal,
         onEvent: trackIdle,
@@ -859,7 +870,7 @@ async function confirmRewrite() {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/turns/${turn.id}/rewrite/stream`,
-      { instruction, ...(session.value.core_lite_trial ? {expected_revision:turn.revision} : {}), ...(session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
+      { instruction, ...(session.value.core_lite_trial ? {expected_revision:turn.revision} : {}), ...(session.value.core_v3_trial ? {core_protocol:4} : session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
       {
         signal:abortCtrl.value.signal,
         generation_retry: retryGeneration,
@@ -1347,8 +1358,15 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <div v-else-if="rightTab === 'memory'" class="mem-inspector">
-          <div class="mem-section">
+        <div v-else-if="rightTab === 'memory'">
+          <StoryV3MemoryDrawer
+            v-if="session?.core_v3_trial"
+            :session="session"
+            :refresh-key="v3MemRefreshKey"
+            @settings-changed="(val: boolean) => { if (session) session.managed_memory_delta = val }"
+          />
+          <div v-else class="mem-inspector">
+            <div class="mem-section">
             <div class="mem-section-head">
               <b>当前记忆</b>
               <span class="mem-count">{{ l2List.length }}</span>
@@ -1390,6 +1408,7 @@ onBeforeUnmount(() => {
             <button v-if="l3List.length > 4" class="mem-more-btn" @click="showAllL3 = !showAllL3">
               {{ showAllL3 ? '收起伏笔' : `展开全部 ${l3List.length} 条伏笔 ▾` }}
             </button>
+          </div>
           </div>
         </div>
 

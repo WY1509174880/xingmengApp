@@ -23,7 +23,7 @@ from app.modules.memory.parser import is_memory, panels, plain
 _SHORT_HEADER_RE = re.compile(r"(?:短期记忆|近期记忆|当前记忆|short[\s_-]*term[\s_-]*memory)", re.I)
 _LONG_HEADER_RE = re.compile(r"(?:长期记忆|历史记忆|远期记忆|永久记忆|long[\s_-]*term[\s_-]*memory)", re.I)
 _MEM_TAG_RE = re.compile(
-    r"<(short_term_memory|long_term_memory|短期记忆|长期记忆|xm_memory_delta)\b[^>]*>(.*?)</\1\s*>",
+    r"<(short_term_memory|long_term_memory|短期记忆|长期记忆|xm_memory_delta|note|tantei_notes)\b[^>]*>(.*?)</\1\s*>",
     re.I | re.S,
 )
 _TABLE_RE = re.compile(r"<table\b[^>]*>(.*?)</table\s*>", re.I | re.S)
@@ -318,6 +318,29 @@ def parse_st_memory_tables(raw_content: str, stat_data: dict[str, Any] | None = 
             res.short_rows.extend(_parse_section_block(body, "short", "短期记忆"))
         elif tag in ("long_term_memory", "长期记忆"):
             res.long_rows.extend(_parse_section_block(body, "long", "长期记忆"))
+        elif tag in ("note", "tantei_notes"):
+            # Generic ST narrative note / detective board blocks (e.g. `<note>` event list, `<tantei_notes>` YAML clues)
+            cleaned_body = re.sub(r"```(?:yaml|yml|markdown|md|text)?\s*|```", "", body, flags=re.I)
+            cleaned_body = re.sub(r"<br\s*/?>", "\n", cleaned_body, flags=re.I)
+            parsed_notes = _parse_text_lines_rows(cleaned_body, "short", "剧情笔记")
+            if not parsed_notes:
+                # Extract key: value clue lines from YAML-like note blocks
+                for idx, ln in enumerate(cleaned_body.splitlines(), start=1):
+                    s = _clean_cell(ln).lstrip("-•* ").strip()
+                    if len(s) >= 8 and not s.endswith(":") and not s.endswith("："):
+                        if any(k in s for k in ("线索", "事件", "发现", "委托", "密码", "暗号", "地点", "人物", "推理", "已解", "观察")):
+                            parsed_notes.append(
+                                ExtractedMemoryRow(
+                                    tier="short",
+                                    table_name="剧情笔记",
+                                    seq_no=idx,
+                                    turn_range="",
+                                    summary_text=s[:600],
+                                    raw_row={"text": s},
+                                    entities=_extract_entities_quick(s),
+                                )
+                            )
+            res.short_rows.extend(parsed_notes[:12])
 
     # 2. `<details>` status panels (handles both standalone memory panels AND combined status panels!)
     for _, _, block in panels(text):

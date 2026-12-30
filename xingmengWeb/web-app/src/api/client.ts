@@ -228,6 +228,16 @@ export const api = {
     jsonReq<any>(`/api/v1/sessions/${sessionId}/turns/${turnId}?branch_id=${encodeURIComponent(branchId)}&cascade=true`, 'DELETE'),
   fetchMemory: (sessionId: string, branchId?: string) =>
     apiFetch<any>(`/api/v1/sessions/${sessionId}/memory${branchId ? `?branch_id=${encodeURIComponent(branchId)}` : ''}`),
+  fetchStoryV3MemoryTable: (sessionId: string, branchId?: string) =>
+    apiFetch<any>(`/api/v1/story-v3/sessions/${sessionId}/memory-table${branchId ? `?branch_id=${encodeURIComponent(branchId)}` : ''}`),
+  addStoryV3MemoryRow: (sessionId: string, body: { branch_id?: string; tier: 'short' | 'long'; turn_range?: string; summary_text: string }) =>
+    jsonReq<any>(`/api/v1/story-v3/sessions/${sessionId}/memory-rows`, 'POST', body),
+  patchStoryV3MemoryRow: (sessionId: string, rowId: string, body: { summary_text?: string; turn_range?: string }) =>
+    jsonReq<any>(`/api/v1/story-v3/sessions/${sessionId}/memory-rows/${rowId}`, 'PATCH', body),
+  deleteStoryV3MemoryRow: (sessionId: string, rowId: string) =>
+    jsonReq<any>(`/api/v1/story-v3/sessions/${sessionId}/memory-rows/${rowId}`, 'DELETE'),
+  patchStoryV3Settings: (sessionId: string, managed_memory_delta: boolean) =>
+    jsonReq<any>(`/api/v1/story-v3/sessions/${sessionId}/settings`, 'PATCH', { managed_memory_delta }),
   saveMemorySummary: (sessionId: string, branchId: string | undefined, summaryText: string) =>
     jsonReq<any>(`/api/v1/sessions/${sessionId}/memory/summary`, 'PUT', {
       branch_id: branchId || null,

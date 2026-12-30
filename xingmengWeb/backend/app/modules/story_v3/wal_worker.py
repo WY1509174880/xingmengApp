@@ -67,8 +67,9 @@ _WAL_SYSTEM_PROMPT = (
     "}\n"
     "规则：\n"
     "1. 只要是避开他人、低声私聊、单独会面、私信等场景，visibility_scope 严禁写 public，必须精确列出知情者（玩家记为 player）。\n"
-    "2. 只记录本轮实际发生的事实，假设/猜测/未执行的不入账。\n"
-    "3. 编号、密码、暗号、金额、关键物件归属必须放进 immutable_anchors，以便百轮后仍可精准召回。"
+    "2. 严禁把未公开的私密编号/暗号/密码写进 entity_name（entity_name 只写客观物品名如「纸条」「歌词草稿」，秘密内容必须放进 hidden_facts 或带严格 knowers 的 immutable_anchors）。\n"
+    "3. 只记录本轮实际发生的事实，假设/猜测/未执行的不入账。\n"
+    "4. 编号、密码、暗号、金额、关键物件归属必须放进 immutable_anchors，以便百轮后仍可精准召回。"
 )
 
 
@@ -95,7 +96,14 @@ async def _default_wal_extractor(db: AsyncSession, user_text: str, assistant_tex
         {"role": "system", "content": _WAL_SYSTEM_PROMPT},
         {"role": "user", "content": f"【玩家本轮输入】\n{user_text[:1000]}\n\n【AI本轮正文】\n{clean_asst}"},
     ]
-    parsed, _ = await adapter.complete_json(cfg, msgs, temperature=0.1, max_tokens=1024, timeout_override=25.0)
+    parsed, _ = await adapter.complete_json(cfg, msgs, temperature=0.1, max_tokens=1400, timeout_override=30.0)
+    if not isinstance(parsed, dict) or not parsed:
+        # Retry once with tighter input window in case upstream truncated JSON
+        retry_msgs = [
+            {"role": "system", "content": _WAL_SYSTEM_PROMPT},
+            {"role": "user", "content": f"【玩家本轮输入】\n{user_text[:600]}\n\n【AI本轮正文】\n{clean_asst[:1600]}"},
+        ]
+        parsed, _ = await adapter.complete_json(cfg, retry_msgs, temperature=0.1, max_tokens=1400, timeout_override=30.0)
     return parsed if isinstance(parsed, dict) else {}
 
 
@@ -208,6 +216,24 @@ async def run_story_v3_wal_extraction(
             private_placeholder=private_placeholder,
         )
 
+    # Tighten anchor/hidden knowers on non-public turns so a private turn can never accidentally tag an anchor public!
+    raw_world_deltas = data.get("world_deltas") if isinstance(data.get("world_deltas"), list) else []
+    if "public" not in visibility_scope:
+        for wd in raw_world_deltas:
+            if not isinstance(wd, dict):
+                continue
+            for key in ("hidden_facts", "immutable_anchors"):
+                items = wd.get(key)
+                if isinstance(items, list):
+                    fixed = []
+                    for item in items:
+                        if isinstance(item, dict):
+                            kw = list(item.get("knowers") or [])
+                            if not kw or "public" in kw:
+                                item = {**item, "knowers": list(visibility_scope)}
+                        fixed.append(item)
+                    wd[key] = fixed
+
     res = await apply_wal_epistemic_delta(
         tdb,
         session_id=session_id,
@@ -219,7 +245,7 @@ async def run_story_v3_wal_extraction(
         present_cast=present_cast,
         visibility_scope=visibility_scope,
         private_placeholder=private_placeholder,
-        world_deltas=data.get("world_deltas") if isinstance(data.get("world_deltas"), list) else [],
+        world_deltas=raw_world_deltas,
         actor_deltas=data.get("actor_deltas") if isinstance(data.get("actor_deltas"), list) else [],
     )
     await tdb.commit()
