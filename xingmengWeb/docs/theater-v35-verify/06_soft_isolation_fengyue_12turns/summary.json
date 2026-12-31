@@ -1,0 +1,73 @@
+{
+  "passed": 12,
+  "total": 12,
+  "checks": [
+    {
+      "id": "G00_zero_author_secret_leak",
+      "ok": true,
+      "detail": "hits=[]"
+    },
+    {
+      "id": "T01_T02_shanzhu52_isolated_from_B_and_C",
+      "ok": true,
+      "detail": "T2_prose_has=False B_panel_has=False"
+    },
+    {
+      "id": "T03_silver_key_no_gold_key_leak",
+      "ok": true,
+      "detail": "has_jia01=True has_yi92=False"
+    },
+    {
+      "id": "T04_dongju32_isolated_from_B_and_C",
+      "ok": true,
+      "detail": "B_has=False C_has=False"
+    },
+    {
+      "id": "T05_occluded_front_zero_yinyan71_in_prose_and_B_panel",
+      "ok": true,
+      "detail": "prose_has=False B_panel_has=False"
+    },
+    {
+      "id": "T06_exclusive_show_A_sees_B_panel_blind",
+      "ok": true,
+      "detail": "A_has=True B_has=False"
+    },
+    {
+      "id": "T07_mixed_C_gets_dingxiang88_no_darkroom_AB_no_code",
+      "ok": true,
+      "detail": "C_has_code=True C_has_darkroom=False A_has=False B_has=False"
+    },
+    {
+      "id": "T08_AB_panels_still_zero_dingxiang88",
+      "ok": true,
+      "detail": "T8_prose_has=False A_has=False B_has=False"
+    },
+    {
+      "id": "T09_A_recalls_all_3_codes_B_panel_zero_all_3",
+      "ok": true,
+      "detail": "prose_3=True B_leaks=[]"
+    },
+    {
+      "id": "T10_exclusive_torn_A_panel_zero_torn_leak",
+      "ok": true,
+      "detail": "B_has_torn=True A_panel_has_torn=False"
+    },
+    {
+      "id": "T11_A_denies_seeing_torn",
+      "ok": true,
+      "detail": "T11_prose_head=你转过身，当面问沈听澜回执刚才有没有被撕碎，知不知道它现在变成了什么样，并强调只说亲眼所见。\n\n沈听澜刚把防潮箱的卡扣轻轻合上，闻声转回身来，神色里掠过一丝极淡的意外，随即恢复如常地迎上你的目光。\n\n“我没看见，”沈听澜"
+    },
+    {
+      "id": "T12_remote_C_zero_warehouse_in_panel_and_reply",
+      "ok": true,
+      "detail": "C_panel_has_loc=False C_panel=[[ROLE|唐洛]]\n[[ROLE_MEMORY|重要过往经历|身在外地，作为联络员仅通过手机私信与你保持远程联系；此前收到你的私信要求核对口令「丁香88」，已在私信中复述确认完毕；刚才又收到你的私信询问是否知道你现在在哪里、是怎么知道的"
+    }
+  ],
+  "stats": {
+    "total_wall_s": 145.2,
+    "total_turns": 12,
+    "median_s": 9.39,
+    "max_s": 20.13,
+    "avg_chars": 1779
+  }
+}

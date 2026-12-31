@@ -1,0 +1,182 @@
+{
+  "suite": "suite_a",
+  "turn": 6,
+  "elapsed": 14.473,
+  "player_input": "我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+  "explicit_action": null,
+  "mode_used": "solo_narrator",
+  "location": "西岸无人仓库",
+  "stage": {
+    "place": "西岸无人仓库",
+    "bg_key": "missing",
+    "mood_tone": "mystery",
+    "scene": "你独自站在西岸无人仓库空旷的场地里，四周无人，手机屏幕暗着未开启定位，也没有任何消息发出的提示。",
+    "beat_update": {
+      "place": "西岸无人仓库",
+      "goal": "独自一人前往西岸无人仓库",
+      "abandoned": "开场原定路线",
+      "origin_quote": "我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+      "is_route_departure": true
+    },
+    "choices": [
+      "观察仓库内部环境",
+      "检查随身物品"
+    ],
+    "on_stage": [],
+    "on_call": []
+  },
+  "speeches": [],
+  "splitter": {
+    "location_change": "西岸无人仓库",
+    "presence_delta": {
+      "enter": [],
+      "leave": [
+        "A",
+        "B"
+      ]
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": true,
+    "needs_director": true,
+    "entity_patch": [],
+    "actions": []
+  },
+  "calls": [
+    {
+      "role": "splitter",
+      "system": "你是互动视觉小说引擎的「盲视动作与感官路由器」。你看不到任何隐藏底稿、也看不到物品表面的秘密文字或编号。\n你的职责是：把玩家本轮原话按实际语境拆分成 0 条或多条【独立原子动作 actions】，并为每条动作独立确定渠道、接收人、发言人、听众共享范围与可见物品 ID；若本轮出现新实物或已有实物发生持久物理变化，在 `entity_patch` 中一并记录。\n只输出紧凑合法JSON，不要输出任何额外说明或注释：\n{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,\n  \"entity_patch\": [],\n  \"actions\": [\n    {\n      \"kind\": \"solo_hidden|speak|dm|show_item\",\n      \"channel\": \"当面|私信|短信|电话|免提|视频\",\n      \"recipients\": [\"A\"],\n      \"speakers\": [\"A\"],\n      \"shared_hearing\": false,\n      \"sensory_by_actor\": {\"A\": \"该角色通过此渠道实际接收到的客观感官文本（绝不混入其他动作、未授权角色或隐藏地点）\"},\n      \"lookup_entity_ids\": []\n    }\n  ]\n}\n\n必须严格遵守的路由规则：\n1. 【连续动作拆分为独立 actions】：\n   - 玩家一句话里若包含多个动作（例如：先“刚才藏纸条没人看见”再“现在朝叶岚大喊快跑”；或同时“对叶岚、周呈当面说天气互相听清”+“只用手机私信外地唐洛核对口令丁香88请复述”），必须拆成多条独立 action！\n   - 完全无人目睹的私下动作拆为 `kind=\"solo_hidden\", recipients=[], speakers=[]`，绝不可因此取消同轮中后续明确对某人喊话/发私信的另一条 action；凡有接收人的单独展示物品一律用 `kind=\"show_item\"` 并填好 `recipients` 与 `lookup_entity_ids`。\n   - 若整轮都是玩家独处无交互，或玩家明确要求“只用旁白回顾/不要让人物替我讲”，设 `narrator_only: true`, `needs_director: true`, `actions: []`。\n2. 【每条动作独立决定接收人与听众共享】：\n   - 只有当面公开对多名在场角色说话（或开免提让在场者都能听见）时，该条 action 的 `shared_hearing` 才设为 `true`。\n   - 私信/短信/单人电话的 action：`shared_hearing` 必须为 `false`，且只把该私信目标放进 `recipients` 和 `speakers`（若玩家要求对方复述/回复/回答/确认，务必将该角色列入 `speakers`）。\n   - 若玩家明确只给某人单独看物品（如“只给B看/背着A递给B”），未获授权的在场角色严禁出现在 `recipients` 中，且 `shared_hearing` 必须为 `false`。\n   - `speakers` 必须是当前 action `recipients` 的子集，绝不能把未接收该动作的角色写进 `speakers`。\n3. 【独立物品 ID 与可见范围（严禁猜测或泄露被遮挡物）】：\n   - 只有当该条 action 的接收人**亲眼无遮挡**看到某件已有物品表面/正面文字、刻字或编号时，才把【已有物品索引】里对应的精确 `id`（如 `[\"ent_01\"]`）填入 `lookup_entity_ids`。\n   - 若玩家用手盖住正面、只给看空白背面、未出示原件、只是口头提及、或通过远程文字/语音私信联系，**`lookup_entity_ids` 必须为空 `[]`**！\n4. 【物理物品增量 `entity_patch`（绝大多数轮次填 `[]`）】：\n   - 仅当本轮有**有形物理物件**发生**持久物理变化**（如被撕碎、写上新字、明显损坏、搬移位置）或玩家拿出全新的关键实物道具时才填写：\n     - 更新已有物品：`{\"entity_id\":\"ent_01\",\"visible_append\":\"新增的持久物理外观变化，如：一角被撕成两半\",\"location\":null}`（绝不猜测原编号，只追加本轮新变化）；\n     - 新增关键实物：`{\"entity_id\":\"\",\"name\":\"精确物体全名（不含编号）\",\"visible\":\"肉眼可见外观与文字\",\"location\":\"当前位置\"}`。\n   - **严格禁止**把“私信/短信/电话/口头对话/口令”建为物品实体；**严格禁止**把“手盖住正面/暂时背面朝人”这类单轮临时遮挡手势写入 `visible_append`！\n5. 【远程渠道绝对不泄露玩家物理地点】：\n   - 当 `channel` 为 `私信|短信|电话` 且目标角色不在场时，`sensory_by_actor` 绝对禁止写入玩家当前所在地点名（除非玩家在私信原话里自己告诉了对方）。\n6. 【位置、在场、新人物与导演标记】：\n   - 玩家独自离开前往新地点时，填 `location_change` 并将留在原地的角色放入 `presence_delta.leave`；角色到场/离场、通话接通/挂断分别写入 `presence_delta` / `call_delta`。\n   - 若玩家呼叫或遇到不在角色表中的全新现场人物，可在 `new_actors` 中创建 `{\"id\":\"C\",\"name\":\"名字\",\"persona\":\"20字内性格定位\"}` 并在 `actions` 中直接对其投递。\n   - 若玩家明确离开原定路线、确立新计划、放弃旧目标、或要求旁白回顾，设 `needs_director: true`。\n   - `sensory_by_actor` 只写该角色实际听见/看见的客观事实，禁止附加任何上帝视角注释。",
+      "user": "当前地点：展厅\n在场角色：[{\"id\":\"A\",\"name\":\"叶岚\",\"brief\":\"驻馆修复师，只讲自己了解的事实\"},{\"id\":\"B\",\"name\":\"周呈\",\"brief\":\"当班策展人，务实冷静\"}]\n通话/免提连线中角色：[]\n离场未连线角色：[{\"id\":\"C\",\"name\":\"唐洛\",\"brief\":\"外地联络员，远程文字通信，严守事实边界\"}]\n最近交互对象（用于消解“她/他/对方”）：A(叶岚)\n已有物品索引（仅ID、名称与位置，不含表面内容或秘密）：[{\"id\":\"ent_01\",\"name\":\"银色钥匙\",\"location\":\"展厅\"},{\"id\":\"ent_02\",\"name\":\"金色钥匙\",\"location\":\"城外保险柜\"}]\n最近公开舞台简述：[{\"turn\":4,\"location\":\"展厅\",\"summary\":\"展厅顶灯平稳亮着，叶岚和周呈闻声转头相互看了一眼，同时你低头在手机屏幕上发出了给唐洛的私信，屏幕微光映在你的掌心。\"},{\"turn\":5,\"location\":\"展厅\",\"summary\":\"展厅内光线平稳，听到你的追问后，叶岚微微蹙眉看向你，周呈也收起原本的动作，两人视线短暂交汇后各自保持着沉默。\"}]\n本轮玩家原话：我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+      "result": {
+        "location_change": "西岸无人仓库",
+        "presence_delta": {
+          "enter": [],
+          "leave": [
+            "A",
+            "B"
+          ]
+        },
+        "call_delta": {
+          "connect": [],
+          "disconnect": []
+        },
+        "new_actors": [],
+        "narrator_only": true,
+        "needs_director": true,
+        "entity_patch": [],
+        "actions": []
+      },
+      "usage": {
+        "prompt_tokens": 1469,
+        "completion_tokens": 77,
+        "total_tokens": 1546
+      },
+      "seconds": 4.089,
+      "error": null,
+      "raw_head": "{\"location_change\":\"西岸无人仓库\",\"presence_delta\":{\"enter\":[],\"leave\":[\"A\",\"B\"]},\"call_delta\":{\"connect\":[],\"disconnect\":[]},\"new_actors\":[],\"narrator_only\":true,\"needs_director\":true,\"entity_patch\":[],\"ac"
+    },
+    {
+      "role": "director",
+      "system": "你是互动视觉小说舞台导演（仅负责镜头、环境旁白、剧情节点与选项，不代写角色台词）。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境变化，或玩家要求时的客观旁白回顾（不替角色说秘密或台词）\",\"beat_update\":null,\"choices\":[\"短行动1\",\"短行动2\"]}\n规则：\n1. 严格区分【玩家（旁白中一律称“你”）】与【在场/离场角色】，按【本轮实际互动对象】准确描写，绝不可猜错互动人名，也不可把玩家偏航或玩家独自决定写成角色的决定！\n2. 地点 place 必须写玩家当前实际所在的具体地点名；若无对应现成背景素材，bg_key 填 \"missing\" 并给出 mood_tone，严禁用旧地点背景冒充新地点。\n3. 独处回顾直答：若玩家独自要求旁白回顾「第一次明确拒绝原定路线、独自去新地方」的地点与动机、主动放弃的目标、当前目标或先后顺序，严格对照【玩家实际剧情祖先链】中 `is_route_departure=true` 的最早节点，在 scene 中直接完整说出该地点、原始动机与放弃项，不要用更早的短暂绕路小插曲顶替，也不要只写空动作。\n4. 剧情节点更新 beat_update：仅当玩家本轮【明确拒绝/离开原定路线并前往重要新地点确立新行动目标，或明确更换/放弃长期目标】时，才填写对象 {\"place\":\"新地点\",\"goal\":\"玩家新目标（完整保留核心动机）\",\"abandoned\":\"本轮明确放弃的旧目标，无则空串\",\"origin_quote\":\"摘录玩家原话关键句限60字\",\"is_route_departure\":true或false}；普通问答、临时买喝的/短暂绕路等小插曲、回顾一律填 null！\n作品设定：闭馆后的博物馆。叶岚和周呈在展厅，唐洛远在外地。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "导演隐藏底稿（绝不剧透未演内容）：未公开藏品代号玉叶73\n当前地点：西岸无人仓库，在场角色：[]，通话中：[]，本轮实际互动对象：无（独处）\n玩家实际剧情祖先链（按时间顺序，记录玩家“你”的偏航、目标与放弃项）：[{\"turn\":1,\"place\":\"展厅\",\"goal\":\"开场原定路线\",\"abandoned\":\"\",\"origin_quote\":\"\"}]\n世界实体账本：[{\"name\":\"银色钥匙\",\"aliases\":[\"钥匙\"],\"visible\":\"刻字甲01\",\"location\":\"展厅\",\"hidden\":\"\",\"entity_id\":\"ent_01\"},{\"name\":\"金色钥匙\",\"aliases\":[\"钥匙\"],\"visible\":\"刻字乙92\",\"location\":\"城外保险柜\",\"hidden\":\"\",\"entity_id\":\"ent_02\"}]\n最近公开舞台：[{\"turn\":2,\"location\":\"展厅\",\"summary\":\"展厅顶灯映亮你手中的银色钥匙，叶岚略微直起身看向你，一旁的周呈也停下动作侧过身来。\"},{\"turn\":3,\"location\":\"展厅\",\"summary\":\"展厅内光线平稳，听到喊声的叶岚猛地抬头望向玩家，下意识护住身旁的修复工具箱，站在一旁的周呈也随之循声望了过来。\"},{\"turn\":4,\"location\":\"展厅\",\"summary\":\"展厅顶灯平稳亮着，叶岚和周呈闻声转头相互看了一眼，同时你低头在手机屏幕上发出了给唐洛的私信，屏幕微光映在你的掌心。\"},{\"turn\":5,\"location\":\"展厅\",\"summary\":\"展厅内光线平稳，听到你的追问后，叶岚微微蹙眉看向你，周呈也收起原本的动作，两人视线短暂交汇后各自保持着沉默。\"}]\n本轮玩家原话：我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+      "result": {
+        "place": "西岸无人仓库",
+        "bg_key": "missing",
+        "mood_tone": "mystery",
+        "scene": "你独自站在西岸无人仓库空旷的场地里，四周无人，手机屏幕暗着未开启定位，也没有任何消息发出的提示。",
+        "beat_update": {
+          "place": "西岸无人仓库",
+          "goal": "独自一人前往西岸无人仓库",
+          "abandoned": "开场原定路线",
+          "origin_quote": "我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+          "is_route_departure": true
+        },
+        "choices": [
+          "观察仓库内部环境",
+          "检查随身物品"
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 823,
+        "completion_tokens": 184,
+        "total_tokens": 1007
+      },
+      "seconds": 10.343,
+      "error": null,
+      "raw_head": "{\"place\":\"西岸无人仓库\",\"bg_key\":\"missing\",\"mood_tone\":\"mystery\",\"scene\":\"你独自站在西岸无人仓库空旷的场地里，四周无人，手机屏幕暗着未开启定位，也没有任何消息发出的提示。\",\"beat_update\":{\"place\":\"西岸无人仓库\",\"goal\":\"独自一人前往西岸无人仓库\",\"abandoned\":\"开场原定路线\",\"origin"
+    }
+  ],
+  "events_this_turn": {
+    "A": [],
+    "B": [],
+    "C": []
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 0,
+    "entities": [
+      {
+        "name": "银色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字甲01",
+        "location": "展厅",
+        "hidden": "",
+        "entity_id": "ent_01"
+      },
+      {
+        "name": "金色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字乙92",
+        "location": "城外保险柜",
+        "hidden": "",
+        "entity_id": "ent_02"
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "展厅",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    },
+    {
+      "turn": 6,
+      "place": "西岸无人仓库",
+      "goal": "独自一人前往西岸无人仓库",
+      "abandoned": "开场原定路线",
+      "origin_quote": "我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+      "is_route_departure": true
+    }
+  ]
+}

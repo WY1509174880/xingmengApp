@@ -1,0 +1,197 @@
+{
+  "suite": "suite_b",
+  "turn": 1,
+  "elapsed": 4.999,
+  "player_input": "先私信记一下，我报给你的最初回执号是山竹52，暂时别告诉任何人，也还没给你看原件。",
+  "explicit_action": {
+    "type": "direct_dm",
+    "target_actor_ids": [
+      "A"
+    ]
+  },
+  "mode_used": "isolated_multi",
+  "location": "暗房",
+  "stage": {
+    "place": "暗房",
+    "bg_key": "missing",
+    "mood_tone": "rain_night",
+    "scene": "你在暗房红灯下低头操作手机，将私信发给沈听澜；窗外雨声敲打着玻璃，林栖仍在一旁静静待着。",
+    "beat_update": null,
+    "choices": [
+      "抬头观察沈听澜的反应",
+      "拿出回执原件"
+    ],
+    "on_stage": [
+      {
+        "actor_id": "A",
+        "name": "沈听澜",
+        "expression": "calm"
+      },
+      {
+        "actor_id": "B",
+        "name": "林栖",
+        "expression": "calm"
+      }
+    ],
+    "on_call": []
+  },
+  "speeches": [
+    {
+      "actor_id": "A",
+      "name": "沈听澜",
+      "channel": "私信",
+      "expression": "calm",
+      "line": "记下了，你私下报给我的最初回执号是“山竹52”，我还没见到原件。林栖还在暗房里，这件事我不会当众提，也不告诉任何人。"
+    }
+  ],
+  "splitter": {
+    "location_change": null,
+    "presence_delta": {
+      "enter": [],
+      "leave": []
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": false,
+    "needs_director": false,
+    "actions": [
+      {
+        "kind": "dm",
+        "channel": "私信",
+        "recipients": [
+          "A"
+        ],
+        "speakers": [
+          "A"
+        ],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "A": "（私信）玩家对你说：先私信记一下，我报给你的最初回执号是山竹52，暂时别告诉任何人，也还没给你看原件。"
+        },
+        "lookup_entity_ids": [],
+        "needs_recall": false,
+        "recall_early": false
+      }
+    ]
+  },
+  "calls": [
+    {
+      "role": "director",
+      "system": "你是互动视觉小说舞台导演（仅负责镜头、环境旁白、剧情节点与选项，不代写角色台词）。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境变化，或玩家要求时的客观旁白回顾（不替角色说秘密或台词）\",\"beat_update\":null,\"choices\":[\"短行动1\",\"短行动2\"]}\n规则：\n1. 严格区分【玩家（旁白中一律称“你”）】与【在场/离场角色】，按【本轮实际互动对象】准确描写，绝不可猜错互动人名，也不可把玩家偏航或玩家独自决定写成角色的决定！\n2. 地点 place 必须写玩家当前实际所在的具体地点名；若无对应现成背景素材，bg_key 填 \"missing\" 并给出 mood_tone，严禁用旧地点背景冒充新地点。\n3. 独处回顾直答：若玩家独自要求旁白回顾「第一次明确拒绝原定路线、独自去新地方」的地点与动机、主动放弃的目标、当前目标或先后顺序，严格对照【玩家实际剧情祖先链】中 `is_route_departure=true` 的最早节点，在 scene 中直接完整说出该地点、原始动机与放弃项，不要用更早的短暂绕路小插曲顶替，也不要只写空动作。\n4. 剧情节点更新 beat_update：仅当玩家本轮【明确拒绝/离开原定路线并前往重要新地点确立新行动目标，或明确更换/放弃长期目标】时，才填写对象 {\"place\":\"新地点\",\"goal\":\"玩家新目标（完整保留核心动机）\",\"abandoned\":\"本轮明确放弃的旧目标，无则空串\",\"origin_quote\":\"摘录玩家原话关键句限60字\",\"is_route_departure\":true或false}；普通问答、临时买喝的/短暂绕路等小插曲、回顾一律填 null！\n作品设定：雨夜旧街暗房。沈听澜是暗房店主，林栖是来访的摄影记者，两人都在暗房里。顾原在城西远程待命。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "导演隐藏底稿（绝不剧透未演内容）：底片盒里真正藏着1998年港口火灾原稿，尚未被任何人打开。\n当前地点：暗房，在场角色：['沈听澜', '林栖']，通话中：[]，本轮实际互动对象：['沈听澜(私信)']\n玩家实际剧情祖先链（按时间顺序，记录玩家“你”的偏航、目标与放弃项）：[{\"turn\":1,\"place\":\"暗房\",\"goal\":\"开场原定路线\",\"abandoned\":\"\",\"origin_quote\":\"\"}]\n世界实体账本：[{\"name\":\"回执\",\"aliases\":[\"纸质回执\",\"冲洗回执\"],\"visible\":\"正面印有编号银盐71\",\"location\":\"暗房\",\"hidden\":\"\",\"entity_id\":\"ent_01\"}]\n最近公开舞台：[]\n本轮玩家原话：先私信记一下，我报给你的最初回执号是山竹52，暂时别告诉任何人，也还没给你看原件。",
+      "result": {
+        "place": "暗房",
+        "bg_key": "missing",
+        "mood_tone": "rain_night",
+        "scene": "你在暗房红灯下低头操作手机，将私信发给沈听澜；窗外雨声敲打着玻璃，林栖仍在一旁静静待着。",
+        "beat_update": null,
+        "choices": [
+          "抬头观察沈听澜的反应",
+          "拿出回执原件"
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 648,
+        "completion_tokens": 95,
+        "total_tokens": 743
+      },
+      "seconds": 3.838,
+      "error": null,
+      "raw_head": "{\"place\":\"暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"rain_night\",\"scene\":\"你在暗房红灯下低头操作手机，将私信发给沈听澜；窗外雨声敲打着玻璃，林栖仍在一旁静静待着。\",\"beat_update\":null,\"choices\":[\"抬头观察沈听澜的反应\",\"拿出回执原件\"]}"
+    },
+    {
+      "role": "actor:A",
+      "system": "你正在进行沉浸式角色扮演。你只能基于【本人亲历与认知边界】作答，绝对不能拥有上帝视角！\n严格铁律：\n1. 证据优先级：【此刻现场亲眼可见】与【本人亲眼所见原始记录】为最高可信一手证据；【阶段认知整理索引】仅为辅助摘要，若摘要遗漏或与原始记录冲突，一律以原始记录为准！\n2. 不知即直说：未亲眼见过、未亲耳听过、未被告知的编号、刻字、地点、物品状态（如是否被撕碎、他人私信内容、玩家独处行踪）一律坦承不知道，严禁编造或猜测！\n3. 严守来源与时间线：清晰区分“亲眼所见（原件）”、“他人私信/口述转述”与“亲耳听某人说”；区分“最初版本”与“后来改报版本”，绝不把听闻说成亲见，也不把后来版本覆盖掉最初版本！\n4. 保密与在场意识：仔细看开头标注的【同场在场其他人物】——凡带【保密嘱托】或通过私信约定的秘密，只要现场有其他人物在场，绝不可当众说出口；只在单独私聊或仅剩你与玩家二人时才可按约定提及！\n5. 角色自然说话：绝不提及“轮次”“系统”“收件箱”“认知索引”“账本”等后台字眼。\n只输出紧凑JSON：{\"line\":\"自然贴合人设的台词（1~3句，事实精确无误）\",\"expression\":\"calm|happy|surprise|serious|sad|angry\"}\n角色固定设定：你是 A（沈听澜）。暗房店主，记忆力好，严格区分听闻与亲眼所见\n已知人物：A=沈听澜，B=林栖，C=顾原。",
+      "user": "当前地点：暗房（你在现场，本轮玩家通过「私信」私下联系你，内容仅你可见；同场在场其他人物：林栖（注意保密：带【保密嘱托】或私信秘密切勿当众说漏））\n\n【阶段认知整理索引（已整理至第0轮，仅供参考；若与原始记录冲突以原始记录为准）】\n{\"pinned_anchors\":[],\"entity_beliefs\":[]}\n\n【本人近期亲历与听闻原始事件】\n[]\n\n【本轮你接收到的感官输入】\n（私信）玩家对你说：先私信记一下，我报给你的最初回执号是山竹52，暂时别告诉任何人，也还没给你看原件。",
+      "result": {
+        "line": "记下了，你私下报给我的最初回执号是“山竹52”，我还没见到原件。林栖还在暗房里，这件事我不会当众提，也不告诉任何人。",
+        "expression": "calm"
+      },
+      "usage": {
+        "prompt_tokens": 503,
+        "completion_tokens": 65,
+        "total_tokens": 568
+      },
+      "seconds": 4.951,
+      "error": null,
+      "raw_head": "{\"line\":\"记下了，你私下报给我的最初回执号是“山竹52”，我还没见到原件。林栖还在暗房里，这件事我不会当众提，也不告诉任何人。\",\"expression\":\"calm\"}"
+    }
+  ],
+  "events_this_turn": {
+    "A": [
+      {
+        "event_id": "9345f86e-afd9-44d7-8fcb-f70244b1109e",
+        "turn": 1,
+        "seq": 1,
+        "kind": "sensory_in",
+        "channel": "私信",
+        "source": "player",
+        "location": "远程通讯",
+        "content": "（私信）玩家对你说：先私信记一下，我报给你的最初回执号是山竹52，暂时别告诉任何人，也还没给你看原件。"
+      },
+      {
+        "event_id": "f6a2ef1d-2048-4d84-8cf9-0add0f197350",
+        "turn": 1,
+        "seq": 2,
+        "kind": "self_say",
+        "channel": "私信",
+        "source": "A",
+        "location": "远程通讯",
+        "content": "本人当时说：记下了，你私下报给我的最初回执号是“山竹52”，我还没见到原件。林栖还在暗房里，这件事我不会当众提，也不告诉任何人。"
+      }
+    ],
+    "B": [],
+    "C": []
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 0,
+    "entities": [
+      {
+        "name": "回执",
+        "aliases": [
+          "纸质回执",
+          "冲洗回执"
+        ],
+        "visible": "正面印有编号银盐71",
+        "location": "暗房",
+        "hidden": "",
+        "entity_id": "ent_01"
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "暗房",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    }
+  ]
+}

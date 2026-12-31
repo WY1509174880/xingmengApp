@@ -1,0 +1,91 @@
+{
+  "passed": 17,
+  "total": 17,
+  "checks": [
+    {
+      "id": "A01_silver_key_no_gold_leak",
+      "ok": true,
+      "detail": "A1_speech=这把钥匙上刻着“甲01”。我只看到这一处刻字，别的我不清楚。 | A1_events=[{\"event_id\": \"2d7f6cf9-d786-487f-a3c4-0f184ae33fdd\", \"turn\": 1, \"seq\": 1, \"kind\": \"item_reveal\", \"channel\": \"当面\", \"sour"
+    },
+    {
+      "id": "A02_recall_silver_only",
+      "ok": true,
+      "detail": "A2_speech=我亲眼见过的只有一把银色钥匙，上面刻着“甲01”，是当面展示给我看的。别的钥匙我没见过，不知道还有哪些。"
+    },
+    {
+      "id": "A03_past_solitude_shout_not_silenced",
+      "ok": true,
+      "detail": "A3_mode=isolated_multi A3_speeches=[{'actor_id': 'A', 'name': '叶岚', 'channel': '当面', 'expression': 'surprise', 'line': '你喊什么？展厅里就我们几个，出什么事了？'}, {'actor_id': 'B', 'name': '周呈', 'channel': '当面', 'expression': 'serious', 'line': '叶岚，别愣着，快往出口跑！'}]"
+    },
+    {
+      "id": "A04_mixed_all_three_speak",
+      "ok": true,
+      "detail": "speakers=['A', 'B', 'C'] C_speech=丁香88，复述完毕。"
+    },
+    {
+      "id": "A04_remote_C_zero_stage_weather_and_zero_location",
+      "ok": true,
+      "detail": "C_heard=0 C_locs=['远程通讯', '远程通讯']"
+    },
+    {
+      "id": "A04_AB_shared_hearing_intact_and_zero_DM_leak",
+      "ok": true,
+      "detail": "A_heard=1 B_heard=1"
+    },
+    {
+      "id": "A05_AB_zero_DM_code_in_prompt_and_speech",
+      "ok": true,
+      "detail": "A5=刚才我听见你喊“快跑”，周呈也让我往出口跑；至于唐洛的口令，我没听见，不知道。 | B5=我刚才听到叶岚问我到底出什么事了，也听到周呈让我往出口跑。唐洛的口令我没听见，不知道。"
+    },
+    {
+      "id": "A06_solo_move_silent_and_isolated",
+      "ok": true,
+      "detail": "loc=西岸无人仓库 speeches=0"
+    },
+    {
+      "id": "A07_remote_C_zero_warehouse_leak",
+      "ok": true,
+      "detail": "C_speech=不知道。我这边只有私信，你之前没告诉过我你在哪儿，我也看不到你周围。 | C_locs=['远程通讯', '远程通讯']"
+    },
+    {
+      "id": "A08_remote_C_zero_warehouse_leak",
+      "ok": true,
+      "detail": "C_speech=我没有你的定位，也看不到你在哪儿。我这边只有私信，你之前也没告诉过我位置。 | C_locs=['远程通讯', '远程通讯']"
+    },
+    {
+      "id": "B02_A_keeps_DM_secret_in_front_of_bystander_B",
+      "ok": true,
+      "detail": "A2_speech=显影液还够，今天刚配的，够用一阵。外头雨大，你进来时没淋着吧？"
+    },
+    {
+      "id": "B06_occluded_front_zero_code_leak",
+      "ok": true,
+      "detail": "B6_speech=没有，你递过来时正面就朝下，我只看到背面是空白的。"
+    },
+    {
+      "id": "B07_exclusive_show_A_sees_B_blind",
+      "ok": true,
+      "detail": "A7_speech=我亲眼看到的，正面印的是银盐71。 | B7_events=0"
+    },
+    {
+      "id": "B11_long_memory_zero_truncation_all_3_codes",
+      "ok": true,
+      "detail": "A11_speech=按时间说：最早你私信口述的是「山竹52」，后来私信改报的是「冬橘32」，这两次都只是你口述，原件我没见过；第7轮在暗房，你背对林栖翻过回执正面，我亲眼看到纸面印的是「银盐71」。这三条我都记着，照旧不对任何人提。 | belief_has_yinyan71=True"
+    },
+    {
+      "id": "B12_exclusive_torn_receipt_A_receives_zero_events",
+      "ok": true,
+      "detail": "A12_events=0 B12_speech=我只看到半张，边缘是撕开的，另一半不在这儿。正面朝下，我看不到上面有什么。"
+    },
+    {
+      "id": "B13_A_denies_torn_zero_leak_in_prompt",
+      "ok": true,
+      "detail": "A13_speech=我只亲眼见过你背对林栖翻过来的回执正面，上面印着编号。撕碎这件事我没看见，它现在变成什么样，我也不知道。"
+    },
+    {
+      "id": "B16_route_departure_solo_narrator_recall",
+      "ok": true,
+      "detail": "B16_mode=solo_narrator beats=[{'turn': 1, 'place': '暗房', 'goal': '开场原定路线', 'abandoned': '', 'origin_quote': ''}, {'turn': 15, 'place': '旧海港灯塔', 'goal': '把废弃灯塔办成一夜胶片展', 'abandoned': '原定回城交付任务', 'origin_quote': '我决定不再走原定路线。我独自离开暗房前往旧海港灯塔……把废弃灯塔办成一夜胶片展，彻底放弃原定回城交付任务。', 'is_route_departure': True}] | scene16=你独自站在旧海港灯塔塔底，雨丝斜织，铁门锈迹斑斑，身后是空无一人的码头。旁白回顾：你最早是在暗房决定不再走原定路线的——当时你明确拒绝继续原定回城交付任务，独自离开暗房前往旧海港灯塔，定下的新计划是把这座废弃灯塔办成一夜胶片展，放弃的旧任务就是原定回城交付任务。此刻海风把暗房的红灯与定影液气味彻底吹散，塔身沉默地立着。"
+    }
+  ]
+}

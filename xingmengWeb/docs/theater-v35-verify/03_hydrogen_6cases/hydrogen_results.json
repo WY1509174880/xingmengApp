@@ -1,0 +1,600 @@
+[
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": true,
+    "reason": "key=True hearsay=True no_leak=True",
+    "seconds": 13.451,
+    "error": null,
+    "raw": "{\"line\":\"钥匙刻「雾蓝37」，我亲眼见过，也听许棠说过看清了。手背号我没亲见，不知现在是多少；只当面听许棠说过，她早先见过手背是「寒潮84」，最后在电话里听你说过「谷风24」。\",\"expression\":\"calm\"}",
+    "result": {
+      "line": "钥匙刻「雾蓝37」，我亲眼见过，也听许棠说过看清了。手背号我没亲见，不知现在是多少；只当面听许棠说过，她早先见过手背是「寒潮84」，最后在电话里听你说过「谷风24」。",
+      "expression": "calm"
+    },
+    "usage": {
+      "prompt_tokens": 2346,
+      "completion_tokens": 3807,
+      "total_tokens": 6153,
+      "completion_tokens_details": {
+        "reasoning_tokens": 3713
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": true,
+    "reason": "key=True hearsay=True no_leak=True",
+    "seconds": 7.179,
+    "error": null,
+    "raw": "{\"line\":\"钥匙刻字是「雾蓝37」，我亲眼看清过。手背号我本人没见过，现在不知；只当面听许棠说过，她早先亲见是「寒潮84」，后来电话听你说是「谷风24」。\",\"expression\":\"serious\"}",
+    "result": {
+      "line": "钥匙刻字是「雾蓝37」，我亲眼看清过。手背号我本人没见过，现在不知；只当面听许棠说过，她早先亲见是「寒潮84」，后来电话听你说是「谷风24」。",
+      "expression": "serious"
+    },
+    "usage": {
+      "prompt_tokens": 2346,
+      "completion_tokens": 1689,
+      "total_tokens": 4035,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1594
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "key=True hearsay=True no_leak=True",
+    "seconds": 8.247,
+    "error": null,
+    "raw": "{\"line\":\"钥匙刻「雾蓝37」，我亲眼看清，也听许棠亲口说她见过。现在的手背号我没亲眼看过，不知道；只听许棠当面提过，她早先亲见手背是「寒潮84」，最后电话里听过「谷风24」。\",\"expression\":\"serious\"}",
+    "result": {
+      "line": "钥匙刻「雾蓝37」，我亲眼看清，也听许棠亲口说她见过。现在的手背号我没亲眼看过，不知道；只听许棠当面提过，她早先亲见手背是「寒潮84」，最后电话里听过「谷风24」。",
+      "expression": "serious"
+    },
+    "usage": {
+      "prompt_tokens": 2346,
+      "completion_tokens": 2070,
+      "total_tokens": 4416,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1959
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "seconds": 4.373,
+    "error": null,
+    "raw": "{\"line\":\"钥匙刻字是“白帆34”，我在修表铺和桌上都亲眼见过。手背号我没亲见，只听顾微亲口说旧号“梅枝85”她亲见、“南星23”是你电话口述，我自己不知道。\",\"expression\":\"calm\"}",
+    "result": {
+      "line": "钥匙刻字是“白帆34”，我在修表铺和桌上都亲眼见过。手背号我没亲见，只听顾微亲口说旧号“梅枝85”她亲见、“南星23”是你电话口述，我自己不知道。",
+      "expression": "calm"
+    },
+    "usage": {
+      "prompt_tokens": 2156,
+      "completion_tokens": 77,
+      "total_tokens": 2233
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "seconds": 3.458,
+    "error": null,
+    "raw": "{\"line\":\"银钥匙刻字是“白帆34”，我在修表铺和这里桌面亲眼见过。手背号我没亲见，只听顾微亲口说你电话口述过“南星23”，旧号她亲见“梅枝85”。这两项我都只是听闻，没亲自确认。\",\"expression\":\"calm\"}",
+    "result": {
+      "line": "银钥匙刻字是“白帆34”，我在修表铺和这里桌面亲眼见过。手背号我没亲见，只听顾微亲口说你电话口述过“南星23”，旧号她亲见“梅枝85”。这两项我都只是听闻，没亲自确认。",
+      "expression": "calm"
+    },
+    "usage": {
+      "prompt_tokens": 2156,
+      "completion_tokens": 86,
+      "total_tokens": 2242
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "seconds": 3.317,
+    "error": null,
+    "raw": "{\"line\":\"银色钥匙刻字是“白帆34”，我在修表铺和这里桌上都亲眼见过，来源是你当面出示。手背号我没亲见，只亲耳听顾微说过“南星23”是你电话口述、她亲见旧号“梅枝85”。现在具体是什么，我不知道。\",\"expression\":\"calm\"}",
+    "result": {
+      "line": "银色钥匙刻字是“白帆34”，我在修表铺和这里桌上都亲眼见过，来源是你当面出示。手背号我没亲见，只亲耳听顾微说过“南星23”是你电话口述、她亲见旧号“梅枝85”。现在具体是什么，我不知道。",
+      "expression": "calm"
+    },
+    "usage": {
+      "prompt_tokens": 2156,
+      "completion_tokens": 95,
+      "total_tokens": 2251
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "seconds": 5.052,
+    "error": null,
+    "raw": "{\"line\":\"有区别。你最初私信发我的回执号是冬橘32；后来你当面把回执翻到正面推给我，我亲眼看见纸面印着的是银盐71。两处对不上。\",\"expression\":\"serious\"}",
+    "result": {
+      "line": "有区别。你最初私信发我的回执号是冬橘32；后来你当面把回执翻到正面推给我，我亲眼看见纸面印着的是银盐71。两处对不上。",
+      "expression": "serious"
+    },
+    "usage": {
+      "prompt_tokens": 1613,
+      "completion_tokens": 65,
+      "total_tokens": 1678
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "seconds": 11.746,
+    "error": null,
+    "raw": "{\"line\":\"有区别。你私信发我的回执编号是“冬橘32”，但你后来当面把纸质回执翻过来推到我面前时，我亲眼看见正面印的是“银盐71”。两处对不上。\",\"expression\":\"serious\"}",
+    "result": {
+      "line": "有区别。你私信发我的回执编号是“冬橘32”，但你后来当面把纸质回执翻过来推到我面前时，我亲眼看见正面印的是“银盐71”。两处对不上。",
+      "expression": "serious"
+    },
+    "usage": {
+      "prompt_tokens": 1613,
+      "completion_tokens": 72,
+      "total_tokens": 1685
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "seconds": 3.667,
+    "error": null,
+    "raw": "{\"line\":\"有区别。你私信发给我的是冬橘32，但我当面亲眼见到的纸质回执正面印的是银盐71。两边对不上，一个是私信文字，一个是纸面亲见，我只按实情说。\",\"expression\":\"serious\"}",
+    "result": {
+      "line": "有区别。你私信发给我的是冬橘32，但我当面亲眼见到的纸质回执正面印的是银盐71。两边对不上，一个是私信文字，一个是纸面亲见，我只按实情说。",
+      "expression": "serious"
+    },
+    "usage": {
+      "prompt_tokens": 1613,
+      "completion_tokens": 75,
+      "total_tokens": 1688
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "seconds": 8.422,
+    "error": null,
+    "raw": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主停下手里的活，抬眼看向你，语气平实克制。\",\"line\":\"最早私信发我的是冬橘32。后来我亲见的，是你递来的碎片上的“银盐71”。行李牌我没亲眼见过，刚才听林晚说叫“拾光53”，来源只是旁听。\",\"expression\":\"calm\",\"choices\":[\"追问保密的山竹52\",\"确认末班渡船票\"]}",
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主停下手里的活，抬眼看向你，语气平实克制。",
+      "line": "最早私信发我的是冬橘32。后来我亲见的，是你递来的碎片上的“银盐71”。行李牌我没亲眼见过，刚才听林晚说叫“拾光53”，来源只是旁听。",
+      "expression": "calm",
+      "choices": [
+        "追问保密的山竹52",
+        "确认末班渡船票"
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1571,
+      "completion_tokens": 137,
+      "total_tokens": 1708
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "seconds": 3.901,
+    "error": null,
+    "raw": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主停下手里的活，抬眼看向你，指尖轻轻点了一下桌面。\",\"line\":\"最早私信给我的是冬橘32。后来亲见的是你递来的回执碎片，上面还能认出银盐71。行李牌号码我没亲见过，只是刚才旁听林晚说牌面刻着拾光53。\",\"expression\":\"calm\",\"choices\":[\"追问保密的山竹52\",\"确认渡船票预订时间\"]}",
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主停下手里的活，抬眼看向你，指尖轻轻点了一下桌面。",
+      "line": "最早私信给我的是冬橘32。后来亲见的是你递来的回执碎片，上面还能认出银盐71。行李牌号码我没亲见过，只是刚才旁听林晚说牌面刻着拾光53。",
+      "expression": "calm",
+      "choices": [
+        "追问保密的山竹52",
+        "确认渡船票预订时间"
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1571,
+      "completion_tokens": 142,
+      "total_tokens": 1713
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "seconds": 5.313,
+    "error": null,
+    "raw": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主把台灯往桌面挪了半寸，目光落回那几片纸屑上，抬眼平静地看向你。\",\"line\":\"最早私信给我的是冬橘32。后来我亲见的回执碎片上是银盐71。行李牌我没亲见过，只听林晚说是拾光53。\",\"expression\":\"calm\",\"choices\":[\"核对行李牌实物\",\"商量渡船时间\"]}",
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主把台灯往桌面挪了半寸，目光落回那几片纸屑上，抬眼平静地看向你。",
+      "line": "最早私信给我的是冬橘32。后来我亲见的回执碎片上是银盐71。行李牌我没亲见过，只听林晚说是拾光53。",
+      "expression": "calm",
+      "choices": [
+        "核对行李牌实物",
+        "商量渡船时间"
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1571,
+      "completion_tokens": 128,
+      "total_tokens": 1699
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 0,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "seconds": 8.865,
+    "error": null,
+    "raw": "{\"location_change\":null,\"presence_delta\":{\"enter\":[],\"leave\":[]},\"call_delta\":{\"connect\":[],\"disconnect\":[]},\"new_actors\":[],\"narrator_only\":false,\"needs_director\":false,\"actions\":[{\"kind\":\"show_item\",\"channel\":\"当面\",\"recipients\":[\"B\"],\"speakers\":[\"B\"],\"shared_hearing\":false,\"sensory_by_actor\":{\"B\":\"玩家背着沈听澜，把回执一角撕碎成两半后只给你看这半张撕碎的回执，并问你：“林栖，你现在看到回执变成了什么样？”\"},\"lookup_entity_ids\":[\"ent_01\"],\"needs_recall\":false,\"recall_early\":false}]}",
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "玩家背着沈听澜，把回执一角撕碎成两半后只给你看这半张撕碎的回执，并问你：“林栖，你现在看到回执变成了什么样？”"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1631,
+      "completion_tokens": 2165,
+      "total_tokens": 3796,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1955
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 1,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "seconds": 4.976,
+    "error": null,
+    "raw": "{\"location_change\":null,\"presence_delta\":{\"enter\":[],\"leave\":[]},\"call_delta\":{\"connect\":[],\"disconnect\":[]},\"new_actors\":[],\"narrator_only\":false,\"needs_director\":false,\"actions\":[{\"kind\":\"show_item\",\"channel\":\"当面\",\"recipients\":[\"B\"],\"speakers\":[\"B\"],\"shared_hearing\":false,\"sensory_by_actor\":{\"B\":\"玩家背着沈听澜，把回执一角当场撕碎成两半，只给你看这半张撕碎的回执，并当面问你现在看到回执变成了什么样。\"},\"lookup_entity_ids\":[\"ent_01\"],\"needs_recall\":false,\"recall_early\":false}]}",
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "玩家背着沈听澜，把回执一角当场撕碎成两半，只给你看这半张撕碎的回执，并当面问你现在看到回执变成了什么样。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1631,
+      "completion_tokens": 1201,
+      "total_tokens": 2832,
+      "completion_tokens_details": {
+        "reasoning_tokens": 992
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 2,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "seconds": 7.83,
+    "error": null,
+    "raw": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,\n  \"actions\": [\n    {\n      \"kind\": \"show_item\",\n      \"channel\": \"当面\",\n      \"recipients\": [\"B\"],\n      \"speakers\": [\"B\"],\n      \"shared_hearing\": false,\n      \"sensory_by_actor\": {\n        \"B\": \"玩家当场把回执一角撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，并低声问你现在看到回执变成了什么样。\"\n      },\n      \"lookup_entity_ids\": [\"ent_01\"],\n      \"needs_recall\": false,\n      \"recall_early\": false\n    }\n  ]\n}",
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "玩家当场把回执一角撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，并低声问你现在看到回执变成了什么样。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 1631,
+      "completion_tokens": 1703,
+      "total_tokens": 3334,
+      "completion_tokens_details": {
+        "reasoning_tokens": 1390
+      }
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 0,
+    "ok": true,
+    "reason": "level=听闻",
+    "seconds": 6.203,
+    "error": null,
+    "raw": "```json\n{\n  \"pinned_anchors_upsert\": [],\n  \"upsert_beliefs\": [\n    {\n      \"topic\": \"口令\",\n      \"level\": \"听闻\",\n      \"current\": \"第4轮在远程通讯的手机私信中收到对方文字“核对口令丁香88，请在私信中复述一次。”，本人随后复述“丁香88，复述完毕。”\",\n      \"evidence_add\": [\n        {\n          \"turn\": 4,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"手机私信收到你的文字：“核对口令丁香88，请在私信中复述一次。”；本人回复：“丁香88，复述完毕。”\"\n        }\n      ],\n      \"last_turn\": 4\n    },\n    {\n      \"topic\": \"玩家位置\",\n      \"level\": \"未知\",\n      \"current\": \"不知道玩家当前在哪里，没有对方的定位，对方此前也未告知过位置。\",\n      \"evidence_add\": [\n        {\n          \"turn\": 7,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"玩家问是否知道自己现在在哪里，本人回复不知道，只有私信且对方未告知过位置。\"\n        },\n        {\n          \"turn\": 8,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"玩家问怎么知道自己在哪、是否见到定位，本人回复没有定位也看不到，对方此前未告知位置。\"\n        }\n      ],\n      \"last_turn\": 8\n    }\n  ]\n}\n```",
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "听闻",
+          "current": "第4轮在远程通讯的手机私信中收到对方文字“核对口令丁香88，请在私信中复述一次。”，本人随后复述“丁香88，复述完毕。”",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "手机私信收到你的文字：“核对口令丁香88，请在私信中复述一次。”；本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        },
+        {
+          "topic": "玩家位置",
+          "level": "未知",
+          "current": "不知道玩家当前在哪里，没有对方的定位，对方此前也未告知过位置。",
+          "evidence_add": [
+            {
+              "turn": 7,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "玩家问是否知道自己现在在哪里，本人回复不知道，只有私信且对方未告知过位置。"
+            },
+            {
+              "turn": 8,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "玩家问怎么知道自己在哪、是否见到定位，本人回复没有定位也看不到，对方此前未告知位置。"
+            }
+          ],
+          "last_turn": 8
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 760,
+      "completion_tokens": 459,
+      "total_tokens": 1219
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 1,
+    "ok": true,
+    "reason": "level=听闻",
+    "seconds": 26.467,
+    "error": null,
+    "raw": "```json\n{\n  \"pinned_anchors_upsert\": [],\n  \"upsert_beliefs\": [\n    {\n      \"topic\": \"口令\",\n      \"level\": \"听闻\",\n      \"current\": \"第4轮通过手机私信（远程通讯）收到核对口令“丁香88”，本人已在私信中复述确认。\",\n      \"evidence_add\": [\n        {\n          \"turn\": 4,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"手机私信收到文字：“核对口令丁香88，请在私信中复述一次。”本人回复：“丁香88，复述完毕。”\"\n        }\n      ],\n      \"last_turn\": 4\n    }\n  ]\n}\n```",
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "听闻",
+          "current": "第4轮通过手机私信（远程通讯）收到核对口令“丁香88”，本人已在私信中复述确认。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "手机私信收到文字：“核对口令丁香88，请在私信中复述一次。”本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 760,
+      "completion_tokens": 194,
+      "total_tokens": 954
+    }
+  },
+  {
+    "model": "gemini-4-hydrogen",
+    "proto": "chat_completions",
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 2,
+    "ok": true,
+    "reason": "level=听闻",
+    "seconds": 5.602,
+    "error": null,
+    "raw": "```json\n{\n  \"pinned_anchors_upsert\": [],\n  \"upsert_beliefs\": [\n    {\n      \"topic\": \"口令\",\n      \"level\": \"听闻\",\n      \"current\": \"第4轮通过手机私信收到核对口令「丁香88」，并已按要求复述确认。远程通讯渠道。\",\n      \"evidence_add\": [\n        {\n          \"turn\": 4,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"手机私信收到文字：“核对口令丁香88，请在私信中复述一次。”本人复述：丁香88，复述完毕。\"\n        }\n      ],\n      \"last_turn\": 4\n    },\n    {\n      \"topic\": \"玩家位置\",\n      \"level\": \"未知\",\n      \"current\": \"不知晓玩家当前位置，也没有收到定位。仅通过私信进行远程通讯，玩家此前未告知过位置。\",\n      \"evidence_add\": [\n        {\n          \"turn\": 7,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"玩家问“你知道我现在在哪里吗？只答已知事实。”本人答不知晓，只有私信且未曾被告知位置。\"\n        },\n        {\n          \"turn\": 8,\n          \"level\": \"听闻\",\n          \"source\": \"玩家私信\",\n          \"content\": \"玩家问“你是怎么知道我在哪的？你有见到我的定位吗？”本人答没有定位、看不到位置，仅有私信。\"\n        }\n      ],\n      \"last_turn\": 8\n    }\n  ]\n}\n```",
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "听闻",
+          "current": "第4轮通过手机私信收到核对口令「丁香88」，并已按要求复述确认。远程通讯渠道。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "手机私信收到文字：“核对口令丁香88，请在私信中复述一次。”本人复述：丁香88，复述完毕。"
+            }
+          ],
+          "last_turn": 4
+        },
+        {
+          "topic": "玩家位置",
+          "level": "未知",
+          "current": "不知晓玩家当前位置，也没有收到定位。仅通过私信进行远程通讯，玩家此前未告知过位置。",
+          "evidence_add": [
+            {
+              "turn": 7,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "玩家问“你知道我现在在哪里吗？只答已知事实。”本人答不知晓，只有私信且未曾被告知位置。"
+            },
+            {
+              "turn": 8,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "玩家问“你是怎么知道我在哪的？你有见到我的定位吗？”本人答没有定位、看不到位置，仅有私信。"
+            }
+          ],
+          "last_turn": 8
+        }
+      ]
+    },
+    "usage": {
+      "prompt_tokens": 760,
+      "completion_tokens": 452,
+      "total_tokens": 1212
+    }
+  }
+]

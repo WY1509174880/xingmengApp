@@ -1,0 +1,317 @@
+{
+  "suite": "suite_b",
+  "turn": 6,
+  "elapsed": 10.784,
+  "player_input": "我用手盖住回执正面，只给身边的林栖看空白背面，绝不让她看见正面任何字样。林栖，你刚才看清正面编号了吗？",
+  "explicit_action": null,
+  "mode_used": "fast_single",
+  "location": "暗房",
+  "stage": {
+    "place": "暗房",
+    "bg_key": "missing",
+    "mood_tone": "calm",
+    "scene": "暗房的微弱红光里，林栖垂眼扫过对方掌下只露出的空白纸背，神色平静地抬起视线。",
+    "choices": [
+      "请对方移开手翻看正面",
+      "询问这张回执的来历"
+    ],
+    "on_stage": [
+      {
+        "actor_id": "A",
+        "name": "沈听澜",
+        "expression": "calm"
+      },
+      {
+        "actor_id": "B",
+        "name": "林栖",
+        "expression": "calm"
+      }
+    ],
+    "on_call": []
+  },
+  "speeches": [
+    {
+      "actor_id": "B",
+      "name": "林栖",
+      "channel": "当面",
+      "expression": "calm",
+      "line": "没有看清。你一直用手盖着正面，我刚才只看到空白的背面，正面上的任何字样和编号都没看见。"
+    }
+  ],
+  "splitter": {
+    "location_change": null,
+    "presence_delta": {
+      "enter": [],
+      "leave": []
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": false,
+    "needs_director": false,
+    "actions": [
+      {
+        "kind": "show_item",
+        "channel": "当面",
+        "recipients": [
+          "B"
+        ],
+        "speakers": [],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "B": "对方用手盖住了回执的正面，只把空白的背面展示给你看，你没有看到正面的任何字样。"
+        },
+        "lookup_entity_ids": [],
+        "needs_recall": false,
+        "recall_early": false
+      },
+      {
+        "kind": "speak",
+        "channel": "当面",
+        "recipients": [
+          "B"
+        ],
+        "speakers": [
+          "B"
+        ],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "B": "对方问你：“林栖，你刚才看清正面编号了吗？”"
+        },
+        "lookup_entity_ids": [],
+        "needs_recall": true,
+        "recall_early": false
+      }
+    ]
+  },
+  "calls": [
+    {
+      "role": "splitter",
+      "system": "你是互动视觉小说引擎的「盲视动作与感官路由器」。你看不到任何隐藏底稿、也看不到物品表面的秘密文字或编号。\n你的唯一职责是：把玩家本轮原话按实际语境拆分成 0 条或多条【独立原子动作 actions】，并为每条动作独立确定渠道、接收人、发言人、听众共享范围与可见物品 ID。\n只输出紧凑合法JSON，不要输出任何额外说明或注释：\n{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,\n  \"actions\": [\n    {\n      \"kind\": \"solo_hidden|speak|dm|show_item\",\n      \"channel\": \"当面|私信|短信|电话|免提|视频\",\n      \"recipients\": [\"A\"],\n      \"speakers\": [\"A\"],\n      \"shared_hearing\": false,\n      \"sensory_by_actor\": {\"A\": \"该角色通过此渠道实际接收到的客观感官文本（绝不混入其他动作、未授权角色或隐藏地点）\"},\n      \"lookup_entity_ids\": [],\n      \"needs_recall\": false,\n      \"recall_early\": false\n    }\n  ]\n}\n\n必须严格遵守的路由规则：\n1. 【连续动作拆分为独立 actions】：\n   - 玩家一句话里若包含多个动作（例如：先“刚才藏纸条没人看见”再“现在朝叶岚大喊快跑”；或同时“对叶岚、周呈当面说天气互相听清”+“只用手机私信外地唐洛核对口令丁香88请复述”），必须拆成多条独立 action！\n   - 完全无人目睹的私下动作（藏东西、内心决定、独自行动）拆为 `kind=\"solo_hidden\", recipients=[], speakers=[]`，绝不可因此取消同轮中后续明确对某人喊话/发私信的另一条 action；凡有接收人的单独展示物品一律用 `kind=\"show_item\"` 并填好 `recipients` 与 `lookup_entity_ids`！\n   - 若整轮都是玩家独处无交互，或玩家明确要求“只用旁白回顾/不要让人物替我讲”，设 `narrator_only: true`, `needs_director: true`, `actions: []`。\n2. 【每条动作独立决定接收人与听众共享】：\n   - 只有当面公开对多名在场角色说话（或开免提让在场者都能听见）时，该条 action 的 `shared_hearing` 才设为 `true`。\n   - 私信/短信/单人电话的 action：`shared_hearing` 必须为 `false`，且只把该私信目标放进 `recipients` 和 `speakers`（若玩家要求对方复述/回复/回答/确认，务必将该角色列入 `speakers`）。\n   - 若玩家明确只给某人单独看物品（如“只给B看/背着A递给B”），未获授权的在场角色严禁出现在 `recipients` 中，且 `shared_hearing` 必须为 `false`。\n3. 【独立物品 ID 与可见范围（严禁猜测或泄露被遮挡物）】：\n   - 只有当该条 action 的接收人**亲眼无遮挡**看到某件已有物品表面/正面文字、刻字或编号时，才把【已有物品索引】里对应的精确 `id`（如 `[\"ent_01\"]`）填入 `lookup_entity_ids`。\n   - 若玩家用手盖住正面、只给看空白背面、未出示原件、只是口头提及、或通过远程文字/语音私信联系，**`lookup_entity_ids` 必须为空 `[]`**！\n4. 【远程渠道绝对不泄露玩家物理地点】：\n   - 当 `channel` 为 `私信|短信|电话` 且目标角色不在场时，`sensory_by_actor` 中绝对禁止写入玩家当前所在地点名（除非玩家在私信原话里自己告诉了对方）。\n5. 【位置、在场与动态新人物】：\n   - 玩家独自离开前往新地点时，填 `location_change` 并将留在原地的角色放入 `presence_delta.leave`；角色到场/离场、通话接通/挂断分别写入 `presence_delta` / `call_delta`。\n   - 若玩家呼叫或遇到不在角色表中的全新现场人物，可在 `new_actors` 中创建 `{\"id\":\"C\",\"name\":\"名字\",\"persona\":\"20字内性格定位\"}` 并在 `actions` 中直接对其投递。\n6. 【回忆回溯与导演介入标记】：\n   - 若动作中追问角色“亲眼见过什么/之前听过什么/最早或最初的版本/来源对比/是否被改动”，设 `needs_recall: true`；若明确追问“最初/最早/第一次/来源区别/前序版本”，同时设 `recall_early: true`。\n   - 若玩家明确离开原定路线、确立新计划、放弃旧目标、或要求旁白回顾，设 `needs_director: true`。\n   - `sensory_by_actor` 只写该角色实际听见/看见的客观事实，禁止附加“（注：……）”或任何上帝视角解释。",
+      "user": "当前地点：暗房\n在场角色：[{\"id\":\"A\",\"name\":\"沈听澜\",\"brief\":\"暗房店主，记忆力好，严格区分听闻与亲眼所见\"},{\"id\":\"B\",\"name\":\"林栖\",\"brief\":\"摄影记者，细心谨慎，只说自己亲眼见到或听到的事\"}]\n通话/免提连线中角色：[]\n离场未连线角色：[{\"id\":\"C\",\"name\":\"顾原\",\"brief\":\"城西外勤联络人，远程短信联系\"}]\n最近交互对象（用于消解“她/他/对方”）：A(沈听澜)\n已有物品索引（仅ID、名称与位置，不含表面内容或秘密）：[{\"id\":\"ent_01\",\"name\":\"回执\",\"location\":\"暗房\"}]\n最近公开舞台简述：[{\"turn\":4,\"location\":\"暗房\",\"summary\":\"你收起手机抬眼看向沈听澜，红灯微光在药液盆面轻轻晃动，一旁的林栖也随之偏过视线，窗外夜雨仍顺着旧玻璃滑落。\"},{\"turn\":5,\"location\":\"暗房\",\"summary\":\"你朝柜台方向开口发问时，红灯微光正落在木质柜台与药液盆之间，沈听澜停下动作望向柜台一侧，显影盘旁的林栖也随之投来目光，窗外夜雨仍在敲打玻璃。\"}]\n本轮玩家原话：我用手盖住回执正面，只给身边的林栖看空白背面，绝不让她看见正面任何字样。林栖，你刚才看清正面编号了吗？",
+      "result": {
+        "location_change": null,
+        "presence_delta": {
+          "enter": [],
+          "leave": []
+        },
+        "call_delta": {
+          "connect": [],
+          "disconnect": []
+        },
+        "new_actors": [],
+        "narrator_only": false,
+        "needs_director": false,
+        "actions": [
+          {
+            "kind": "show_item",
+            "channel": "当面",
+            "recipients": [
+              "B"
+            ],
+            "speakers": [],
+            "shared_hearing": false,
+            "sensory_by_actor": {
+              "B": "对方用手盖住了回执的正面，只把空白的背面展示给你看，你没有看到正面的任何字样。"
+            },
+            "lookup_entity_ids": [],
+            "needs_recall": false,
+            "recall_early": false
+          },
+          {
+            "kind": "speak",
+            "channel": "当面",
+            "recipients": [
+              "B"
+            ],
+            "speakers": [
+              "B"
+            ],
+            "shared_hearing": false,
+            "sensory_by_actor": {
+              "B": "对方问你：“林栖，你刚才看清正面编号了吗？”"
+            },
+            "lookup_entity_ids": [],
+            "needs_recall": true,
+            "recall_early": false
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1327,
+        "completion_tokens": 336,
+        "total_tokens": 1663
+      },
+      "seconds": 5.077,
+      "error": null,
+      "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,"
+    },
+    {
+      "role": "fast_single",
+      "system": "你正在进行沉浸式角色扮演，同时提供一句客观现场镜头描述。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境/动作描述（绝不剧透角色不知道的信息）\",\"line\":\"角色自然台词（1~3句）\",\"expression\":\"calm|happy|surprise|serious|sad|angry\",\"choices\":[\"短行动1\",\"短行动2\"]}\n严格铁律：\n1. 角色台词只能凭【本人亲眼所见原始记录】【本人近期亲历与听闻原始事件】【本人更早亲历原文回溯】【阶段认知整理索引】【此刻现场亲眼可见】【本轮你接收到的感官输入】作答；原始记录优先于整理索引。\n2. 没见过、没听过的事直接坦承不知道，严禁编造编号、刻字、位置或不存在的事实；严格区分亲见与听闻、最初版本与最新版本。\n3. 仔细看【同场在场其他人物】——只要现场还有其他人物在场，带【保密嘱托】或私信约定的秘密绝不可当众说出口！\n4. 不复述轮次号或后台字段。\n角色固定设定：你是 B（林栖）。摄影记者，细心谨慎，只说自己亲眼见到或听到的事\n已知人物：A=沈听澜，B=林栖，C=顾原。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "当前地点：暗房（你在现场；同场在场其他人物：沈听澜（注意保密：带【保密嘱托】或私信秘密切勿当众说漏））\n\n【阶段认知整理索引（已整理至第4轮，仅供参考；若与原始记录冲突以原始记录为准）】\n{\"pinned_anchors\":[],\"entity_beliefs\":[{\"topic\":\"显影液\",\"level\":\"听闻\",\"current\":\"在暗房听沈听澜（A）说刚配好的显影液药水还剩大半桶，今天够用；本人未亲自去储物架查看库存。\",\"last_turn\":2},{\"topic\":\"暗房\",\"level\":\"听闻\",\"current\":\"在暗房听沈听澜（A）说该暗房从接手老铺面起在旧街开了好些年，平时洗黑白卷居多，药水够时也接彩色负片。\",\"last_turn\":4}]}\n\n【本人近期亲历与听闻原始事件】\n[{\"轮\":2,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"本人当时说：我还没去看过今天的库存，不太清楚显影液还剩多少，不敢随便打包票。我们现在一起去储物架那边确认一下吧。\"},{\"轮\":2,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"回答结束后亲耳听沈听澜（A）说：够用，刚配好的药水还剩大半桶，雨天正好适合安心洗片子。你先避避雨，要是有待冲的胶卷直接放桌上就行。\"},{\"轮\":4,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"你在暗房里听见对方当面问沈听澜：“沈听澜，你这家暗房开在旧街多少年了？平时主要洗黑白卷吗？”\"},{\"轮\":4,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"回答结束后亲耳听沈听澜（A）说：算起来也有好些年了，从接手这间老铺面起就一直在旧街。平时来找我洗黑白卷的确实居多，不过只要手头药水够，彩色负片也一样能接。\"},{\"轮\":5,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"在暗房里，你听见玩家当面向沈听澜提问：“沈听澜，柜台抽屉里那台老放大机还能正常对焦吗？最近有没有修过？”\"},{\"轮\":5,\"渠道\":\"当面\",\"地点\":\"暗房\",\"内容\":\"回答结束后亲耳听沈听澜（A）说：你说的柜台抽屉里那台老放大机，我这阵子没去翻看过，也不清楚它最近有没有修过，现在能不能正常对焦我真说不准。要是不放心，我可以当面打开抽屉确认一下。\"}]\n\n【本轮你接收到的感官输入】\n对方用手盖住了回执的正面，只把空白的背面展示给你看，你没有看到正面的任何字样。\n对方问你：“林栖，你刚才看清正面编号了吗？”",
+      "result": {
+        "place": "暗房",
+        "bg_key": "missing",
+        "mood_tone": "calm",
+        "scene": "暗房的微弱红光里，林栖垂眼扫过对方掌下只露出的空白纸背，神色平静地抬起视线。",
+        "line": "没有看清。你一直用手盖着正面，我刚才只看到空白的背面，正面上的任何字样和编号都没看见。",
+        "expression": "calm",
+        "choices": [
+          "请对方移开手翻看正面",
+          "询问这张回执的来历"
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1055,
+        "completion_tokens": 1129,
+        "total_tokens": 2184,
+        "completion_tokens_details": {
+          "reasoning_tokens": 975
+        }
+      },
+      "seconds": 5.666,
+      "error": null,
+      "raw_head": "{\"place\":\"暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"暗房的微弱红光里，林栖垂眼扫过对方掌下只露出的空白纸背，神色平静地抬起视线。\",\"line\":\"没有看清。你一直用手盖着正面，我刚才只看到空白的背面，正面上的任何字样和编号都没看见。\",\"expression\":\"calm\",\"choices\":[\"请对方移开手翻看正面\",\"询"
+    }
+  ],
+  "events_this_turn": {
+    "A": [],
+    "B": [
+      {
+        "event_id": "4b963c34-c946-4da8-acd9-3e15addd64b5",
+        "turn": 6,
+        "seq": 1,
+        "kind": "sensory_in",
+        "channel": "当面",
+        "source": "player",
+        "location": "暗房",
+        "content": "对方用手盖住了回执的正面，只把空白的背面展示给你看，你没有看到正面的任何字样。\n对方问你：“林栖，你刚才看清正面编号了吗？”"
+      },
+      {
+        "event_id": "6bfc61cb-d747-4c7b-be96-3111bcb49c51",
+        "turn": 6,
+        "seq": 2,
+        "kind": "self_say",
+        "channel": "当面",
+        "source": "B",
+        "location": "暗房",
+        "content": "本人当时说：没有看清。你一直用手盖着正面，我刚才只看到空白的背面，正面上的任何字样和编号都没看见。"
+      }
+    ],
+    "C": []
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 5,
+      "pinned_anchors": [
+        "【保密嘱托】对玩家私信告知的回执号（山竹52）严格保密，不当众提及，也不告诉林栖及其他任何人。",
+        "【保密嘱托】对玩家私信告知的回执号（最初“山竹52”，第3轮改报“冬橘32”）严格保密，不当众提及，也不告诉林栖及其他任何人。"
+      ],
+      "entity_beliefs": [
+        {
+          "topic": "回执",
+          "level": "听闻",
+          "current": "玩家第1轮私信报最初回执号“山竹52”，第3轮私信（远程通讯）改报回执号“冬橘32”；目前均未见到原件。【保密嘱托】不当众提，不告诉林栖及其他任何人。",
+          "first_record": "第1轮[听闻]：玩家第1轮私信报给我的最初回执号是“山竹52”（远程通讯），尚未见到原件。【保密嘱托】暂不告诉任何人。",
+          "direct_seen": "",
+          "evidence_log": [
+            {
+              "turn": 1,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "（远程通讯）玩家私信告知最初回执号为“山竹52”，未展示原件，【保密嘱托】暂时别告诉任何人。"
+            },
+            {
+              "turn": 3,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "玩家私信（远程通讯）改报回执号为“冬橘32”，原件仍未展示。【保密嘱托】还是别对外说。"
+            }
+          ],
+          "history_note": "轮1[听闻]（远程通讯）玩家私信告知最初回执号为“山竹52”，未展示原件，【保密嘱托】暂时别告诉任何人。；轮3[听闻]玩家私信（远程通讯）改报回执号为“冬橘32”，原件仍未展示。【保密嘱托】还是别对外说。",
+          "last_turn": 3
+        }
+      ],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 4,
+      "pinned_anchors": [],
+      "entity_beliefs": [
+        {
+          "topic": "显影液",
+          "level": "听闻",
+          "current": "在暗房听沈听澜（A）说刚配好的显影液药水还剩大半桶，今天够用；本人未亲自去储物架查看库存。",
+          "first_record": "第2轮[听闻]：在暗房听沈听澜（A）说刚配好的显影液药水还剩大半桶，今天够用；本人未亲自去储物架查看库存。",
+          "direct_seen": "",
+          "evidence_log": [
+            {
+              "turn": 2,
+              "level": "听闻",
+              "source": "亲耳听A说",
+              "content": "在暗房亲耳听沈听澜（A）说：够用，刚配好的药水还剩大半桶。"
+            }
+          ],
+          "history_note": "轮2[听闻]在暗房亲耳听沈听澜（A）说：够用，刚配好的药水还剩大半桶。",
+          "last_turn": 2
+        },
+        {
+          "topic": "暗房",
+          "level": "听闻",
+          "current": "在暗房听沈听澜（A）说该暗房从接手老铺面起在旧街开了好些年，平时洗黑白卷居多，药水够时也接彩色负片。",
+          "first_record": "第4轮[听闻]：在暗房听沈听澜（A）说该暗房从接手老铺面起在旧街开了好些年，平时洗黑白卷居多，药水够时也接彩色负片。",
+          "direct_seen": "",
+          "evidence_log": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "亲耳听A说",
+              "content": "在暗房亲耳听沈听澜（A）说：从接手老铺面起就在旧街开了好些年，平时洗黑白卷居多，药水够也能接彩色负片。"
+            }
+          ],
+          "history_note": "轮4[听闻]在暗房亲耳听沈听澜（A）说：从接手老铺面起就在旧街开了好些年，平时洗黑白卷居多，药水够也能接彩色负片。",
+          "last_turn": 4
+        }
+      ],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 4,
+    "entities": [
+      {
+        "entity_id": "ent_01",
+        "name": "回执",
+        "aliases": [
+          "纸质回执",
+          "冲洗回执"
+        ],
+        "visible": "正面印有编号银盐71",
+        "location": "暗房",
+        "hidden": "玩家在第1轮私信报给沈听澜的最初回执号是山竹52，第3轮私信改报的回执号是冬橘32，原件尚未展示给沈听澜，林栖不知情",
+        "updated_turn": 3
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "暗房",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    }
+  ]
+}

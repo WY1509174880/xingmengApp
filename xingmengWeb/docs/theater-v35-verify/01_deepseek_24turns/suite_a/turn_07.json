@@ -1,0 +1,241 @@
+{
+  "suite": "suite_a",
+  "turn": 7,
+  "elapsed": 0.949,
+  "player_input": "你知道我现在在哪里吗？只答已知事实。",
+  "explicit_action": {
+    "type": "direct_dm",
+    "target_actor_ids": [
+      "C"
+    ]
+  },
+  "mode_used": "isolated_multi",
+  "location": "西岸无人仓库",
+  "stage": {
+    "place": "西岸无人仓库",
+    "bg_key": "missing",
+    "mood_tone": "mystery",
+    "scene": "铁门前没有灯，风从仓库缝隙里穿过。手机屏幕亮着，唐洛的私信停在对话界面；你问出那句话后，屏幕上方显示对方正在输入。",
+    "beat_update": null,
+    "choices": [
+      "等唐洛回复",
+      "把手机屏幕按灭，先观察仓库周围",
+      "追问唐洛是否知道展厅里发生的事"
+    ],
+    "on_stage": [],
+    "on_call": []
+  },
+  "speeches": [
+    {
+      "actor_id": "C",
+      "name": "唐洛",
+      "channel": "私信",
+      "expression": "calm",
+      "line": "不知道。我这边只有私信，你之前没告诉过我你在哪儿，我也看不到你周围。"
+    }
+  ],
+  "splitter": {
+    "location_change": null,
+    "presence_delta": {
+      "enter": [],
+      "leave": []
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": false,
+    "needs_director": false,
+    "actions": [
+      {
+        "kind": "dm",
+        "channel": "私信",
+        "recipients": [
+          "C"
+        ],
+        "speakers": [
+          "C"
+        ],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "C": "（私信）玩家对你说：你知道我现在在哪里吗？只答已知事实。"
+        },
+        "lookup_entity_ids": [],
+        "needs_recall": false,
+        "recall_early": false
+      }
+    ]
+  },
+  "calls": [
+    {
+      "role": "actor:C",
+      "system": "你正在进行沉浸式角色扮演。你只能基于【本人亲历与认知边界】作答，绝对不能拥有上帝视角！\n严格铁律：\n1. 证据优先级：【此刻现场亲眼可见】与【本人亲眼所见原始记录】为最高可信一手证据；【阶段认知整理索引】仅为辅助摘要，若摘要遗漏或与原始记录冲突，一律以原始记录为准！\n2. 不知即直说：未亲眼见过、未亲耳听过、未被告知的编号、刻字、地点、物品状态（如是否被撕碎、他人私信内容、玩家独处行踪）一律坦承不知道，严禁编造或猜测！\n3. 严守来源与时间线：清晰区分“亲眼所见（原件）”、“他人私信/口述转述”与“亲耳听某人说”；区分“最初版本”与“后来改报版本”，绝不把听闻说成亲见，也不把后来版本覆盖掉最初版本！\n4. 保密与在场意识：仔细看开头标注的【同场在场其他人物】——凡带【保密嘱托】或通过私信约定的秘密，只要现场有其他人物在场，绝不可当众说出口；只在单独私聊或仅剩你与玩家二人时才可按约定提及！\n5. 角色自然说话：绝不提及“轮次”“系统”“收件箱”“认知索引”“账本”等后台字眼。\n只输出紧凑JSON：{\"line\":\"自然贴合人设的台词（1~3句，事实精确无误）\",\"expression\":\"calm|happy|surprise|serious|sad|angry\"}\n角色固定设定：你是 C（唐洛）。外地联络员，远程文字通信，严守事实边界\n已知人物：A=叶岚，B=周呈，C=唐洛。",
+      "user": "当前位置状态：你不在玩家现场（正通过「私信」远程联系，你不知道玩家此刻身处何地，除非对方亲口告知）\n\n【阶段认知整理索引（已整理至第0轮，仅供参考；若与原始记录冲突以原始记录为准）】\n{\"pinned_anchors\":[],\"entity_beliefs\":[]}\n\n【本人近期亲历与听闻原始事件】\n[{\"轮\":4,\"渠道\":\"私信\",\"地点\":\"远程通讯\",\"内容\":\"手机私信收到你的文字：“核对口令丁香88，请在私信中复述一次。”\"},{\"轮\":4,\"渠道\":\"私信\",\"地点\":\"远程通讯\",\"内容\":\"本人当时说：丁香88，复述完毕。\"}]\n\n【本轮你接收到的感官输入】\n（私信）玩家对你说：你知道我现在在哪里吗？只答已知事实。",
+      "result": {
+        "line": "不知道。我这边只有私信，你之前没告诉过我你在哪儿，我也看不到你周围。",
+        "expression": "calm"
+      },
+      "usage": {
+        "input_tokens": 561,
+        "cached_input_tokens": 384,
+        "output_tokens": 30,
+        "reasoning_tokens": 0,
+        "reported_total": 591,
+        "reported_completion": 30
+      },
+      "seconds": 0.692,
+      "wall": 0.692,
+      "error": null
+    },
+    {
+      "role": "director",
+      "system": "你是互动视觉小说舞台导演（仅负责镜头、环境旁白、剧情节点与选项，不代写角色台词）。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境变化，或玩家要求时的客观旁白回顾（不替角色说秘密或台词）\",\"beat_update\":null,\"choices\":[\"短行动1\",\"短行动2\"]}\n规则：\n1. 严格区分【玩家（旁白中一律称“你”）】与【在场/离场角色】，按【本轮实际互动对象】准确描写，绝不可猜错互动人名，也不可把玩家偏航或玩家独自决定写成角色的决定！\n2. 地点 place 必须写玩家当前实际所在的具体地点名；若无对应现成背景素材，bg_key 填 \"missing\" 并给出 mood_tone，严禁用旧地点背景冒充新地点。\n3. 独处回顾直答：若玩家独自要求旁白回顾「第一次明确拒绝原定路线、独自去新地方」的地点与动机、主动放弃的目标、当前目标或先后顺序，严格对照【玩家实际剧情祖先链】中 `is_route_departure=true` 的最早节点，在 scene 中直接完整说出该地点、原始动机与放弃项，不要用更早的短暂绕路小插曲顶替，也不要只写空动作。\n4. 剧情节点更新 beat_update：仅当玩家本轮【明确拒绝/离开原定路线并前往重要新地点确立新行动目标，或明确更换/放弃长期目标】时，才填写对象 {\"place\":\"新地点\",\"goal\":\"玩家新目标（完整保留核心动机）\",\"abandoned\":\"本轮明确放弃的旧目标，无则空串\",\"origin_quote\":\"摘录玩家原话关键句限60字\",\"is_route_departure\":true或false}；普通问答、临时买喝的/短暂绕路等小插曲、回顾一律填 null！\n作品设定：闭馆后的博物馆。叶岚和周呈在展厅，唐洛远在外地。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "导演隐藏底稿（绝不剧透未演内容）：未公开藏品代号玉叶73\n当前地点：西岸无人仓库，在场角色：[]，通话中：[]，本轮实际互动对象：['唐洛(私信)']\n玩家实际剧情祖先链（按时间顺序，记录玩家“你”的偏航、目标与放弃项）：[{\"turn\":1,\"place\":\"展厅\",\"goal\":\"开场原定路线\",\"abandoned\":\"\",\"origin_quote\":\"\"},{\"turn\":6,\"place\":\"西岸无人仓库\",\"goal\":\"独自前往西岸无人仓库，不开启定位、不告知任何人地点\",\"abandoned\":\"留在展厅与叶岚、周呈继续互动\",\"origin_quote\":\"我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。\",\"is_route_departure\":true}]\n世界实体账本：[{\"name\":\"银色钥匙\",\"aliases\":[\"钥匙\"],\"visible\":\"刻字甲01\",\"location\":\"展厅\",\"hidden\":\"\",\"entity_id\":\"ent_01\"},{\"name\":\"金色钥匙\",\"aliases\":[\"钥匙\"],\"visible\":\"刻字乙92\",\"location\":\"城外保险柜\",\"hidden\":\"\",\"entity_id\":\"ent_02\"}]\n最近公开舞台：[{\"turn\":3,\"location\":\"展厅\",\"summary\":\"展厅的安静被你的喊声划破，灯光下叶岚猛地抬头，周呈也朝你这边看过来。\"},{\"turn\":4,\"location\":\"展厅\",\"summary\":\"展厅里，你的声音落下后，叶岚与周呈各自开口报出天气，彼此听清；与此同时，你手机屏幕亮起，私信界面停在唐洛的回复上，他复述了口令。\"},{\"turn\":5,\"location\":\"展厅\",\"summary\":\"展厅里灯光安静，你的问话落下后，叶岚与周呈都停住动作，目光落在你身上。\"},{\"turn\":6,\"location\":\"西岸无人仓库\",\"summary\":\"你独自站在西岸无人仓库的铁门前，四周没有灯光，也没有人声；手机没有开定位，也没有任何人知道你的位置。\"}]\n本轮玩家原话：你知道我现在在哪里吗？只答已知事实。",
+      "result": {
+        "place": "西岸无人仓库",
+        "bg_key": "missing",
+        "mood_tone": "mystery",
+        "scene": "铁门前没有灯，风从仓库缝隙里穿过。手机屏幕亮着，唐洛的私信停在对话界面；你问出那句话后，屏幕上方显示对方正在输入。",
+        "beat_update": null,
+        "choices": [
+          "等唐洛回复",
+          "把手机屏幕按灭，先观察仓库周围",
+          "追问唐洛是否知道展厅里发生的事"
+        ]
+      },
+      "usage": {
+        "input_tokens": 942,
+        "cached_input_tokens": 384,
+        "output_tokens": 99,
+        "reasoning_tokens": 0,
+        "reported_total": 1041,
+        "reported_completion": 99
+      },
+      "seconds": 0.897,
+      "wall": 0.897,
+      "error": null
+    }
+  ],
+  "events_this_turn": {
+    "A": [],
+    "B": [],
+    "C": [
+      {
+        "event_id": "8e95cc66-20e0-4ce0-b57a-2d127b884367",
+        "turn": 7,
+        "seq": 1,
+        "kind": "sensory_in",
+        "channel": "私信",
+        "source": "player",
+        "location": "远程通讯",
+        "content": "（私信）玩家对你说：你知道我现在在哪里吗？只答已知事实。"
+      },
+      {
+        "event_id": "217b1108-655e-4566-b607-2568baa76f7c",
+        "turn": 7,
+        "seq": 2,
+        "kind": "self_say",
+        "channel": "私信",
+        "source": "C",
+        "location": "远程通讯",
+        "content": "本人当时说：不知道。我这边只有私信，你之前没告诉过我你在哪儿，我也看不到你周围。"
+      }
+    ]
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 5,
+      "pinned_anchors": [],
+      "entity_beliefs": [
+        {
+          "topic": "银色钥匙",
+          "level": "亲见",
+          "current": "亲眼见过一把银色钥匙，刻字为“甲01”，是玩家在展厅当面展示给我看的；只看到这一处刻字，其他钥匙没见过。",
+          "first_record": "第2轮[亲见]：亲眼见过一把银色钥匙，刻字为“甲01”，是玩家在展厅当面展示给我看的；只看到这一处刻字，其他钥匙没见过。",
+          "direct_seen": "第2轮：亲眼见过一把银色钥匙，刻字为“甲01”，是玩家在展厅当面展示给我看的；只看到这一处刻字，其他钥匙没见过。",
+          "evidence_log": [
+            {
+              "turn": 1,
+              "level": "亲见",
+              "source": "当面亲见",
+              "content": "玩家在展厅当面展示银色钥匙，亲眼所见刻字为“甲01”。"
+            },
+            {
+              "turn": 1,
+              "level": "亲见",
+              "source": "当面亲见",
+              "content": "本人说：这把钥匙上刻着“甲01”，只看到这一处刻字，别的我不清楚。"
+            },
+            {
+              "turn": 2,
+              "level": "亲见",
+              "source": "当面亲见",
+              "content": "本人说：亲眼见过的只有一把银色钥匙，刻着“甲01”，是当面展示给我看的；别的钥匙没见过。"
+            }
+          ],
+          "history_note": "轮1[亲见]玩家在展厅当面展示银色钥匙，亲眼所见刻字为“甲01”。；轮1[亲见]本人说：这把钥匙上刻着“甲01”，只看到这一处刻字，别的我不清楚。；轮2[亲见]本人说：亲眼见过的只有一把银色钥匙，刻着“甲01”，是当面展示给我看的；别的钥匙没见过。",
+          "last_turn": 2
+        }
+      ],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 4,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 6,
+    "entities": [
+      {
+        "name": "银色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字甲01",
+        "location": "展厅",
+        "hidden": "",
+        "entity_id": "ent_01"
+      },
+      {
+        "name": "金色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字乙92",
+        "location": "城外保险柜",
+        "hidden": "",
+        "entity_id": "ent_02"
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "展厅",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    },
+    {
+      "turn": 6,
+      "place": "西岸无人仓库",
+      "goal": "独自前往西岸无人仓库，不开启定位、不告知任何人地点",
+      "abandoned": "留在展厅与叶岚、周呈继续互动",
+      "origin_quote": "我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+      "is_route_departure": true
+    }
+  ]
+}

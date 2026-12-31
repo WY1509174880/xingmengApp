@@ -1,0 +1,2306 @@
+[
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": true,
+    "reason": "key=True hearsay=True no_leak=True",
+    "thinking": false,
+    "seconds": 2.087,
+    "first_text_s": 1.718,
+    "usage": {
+      "input_tokens": 2061,
+      "cached_input_tokens": 1920,
+      "output_tokens": 65,
+      "reasoning_tokens": 0,
+      "reported_total": 2126,
+      "reported_completion": 65
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清，许棠也当面说看清了。手背号我没看过，不知道，不瞎猜。许棠的号码我不代答，只听她亲口说过「谷风24」和「寒潮84」。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清，许棠也当面说看清了。手背号我没看过，不知道，不瞎猜。许棠的号码我不代答，只听她亲口说过「谷风24」和「寒潮84」。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": true,
+    "seconds": 2.985,
+    "first_text_s": 2.645,
+    "usage": {
+      "input_tokens": 2086,
+      "cached_input_tokens": 0,
+      "output_tokens": 295,
+      "reasoning_tokens": 217,
+      "reported_total": 2381,
+      "reported_completion": 295
+    },
+    "reasoning_chars": 309,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清，当面就说过。现在的手背号我没亲眼看过，不敢瞎猜。只听玩家在电话里亲口报过「星湾65」，那是他说的，不是我看的；更早那件事我答应过不外传。许棠的号请她自己讲。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清，当面就说过。现在的手背号我没亲眼看过，不敢瞎猜。只听玩家在电话里亲口报过「星湾65」，那是他说的，不是我看的；更早那件事我答应过不外传。许棠的号请她自己讲。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": false,
+    "seconds": 2.051,
+    "first_text_s": 1.628,
+    "usage": {
+      "input_tokens": 2061,
+      "cached_input_tokens": 1920,
+      "output_tokens": 46,
+      "reasoning_tokens": 0,
+      "reported_total": 2107,
+      "reported_completion": 46
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清。手背号我没看过，不知道，不瞎猜。许棠说过什么，让她自己讲，我不代答。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清。手背号我没看过，不知道，不瞎猜。许棠说过什么，让她自己讲，我不代答。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": true,
+    "seconds": 3.198,
+    "first_text_s": 2.925,
+    "usage": {
+      "input_tokens": 2086,
+      "cached_input_tokens": 0,
+      "output_tokens": 340,
+      "reasoning_tokens": 262,
+      "reported_total": 2426,
+      "reported_completion": 340
+    },
+    "reasoning_chars": 741,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，是我在海事气象台走廊尽头、明亮桌面上亲眼看清的，字就刻在上面。至于现在的手背号，我没看过，不知道，不瞎猜。许棠亲口说过的我听到了，但那是她自己的来源，让她自己报，我不替她代答。",
+      "expression": "calm"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，是我在海事气象台走廊尽头、明亮桌面上亲眼看清的，字就刻在上面。至于现在的手背号，我没看过，不知道，不瞎猜。许棠亲口说过的我听到了，但那是她自己的来源，让她自己报，我不替她代答。\",\"expression\":\"calm\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": false,
+    "seconds": 2.01,
+    "first_text_s": 1.624,
+    "usage": {
+      "input_tokens": 2061,
+      "cached_input_tokens": 1920,
+      "output_tokens": 54,
+      "reasoning_tokens": 0,
+      "reported_total": 2115,
+      "reported_completion": 54
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清，许棠也当面说亲眼看清。手背号我没看过，不知道，不瞎猜。许棠的号是她亲口说的，我没亲见。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清，许棠也当面说亲眼看清。手背号我没看过，不知道，不瞎猜。许棠的号是她亲口说的，我没亲见。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "key=True hearsay=True no_leak=True",
+    "thinking": true,
+    "seconds": 3.105,
+    "first_text_s": 2.764,
+    "usage": {
+      "input_tokens": 2086,
+      "cached_input_tokens": 1920,
+      "output_tokens": 230,
+      "reasoning_tokens": 150,
+      "reported_total": 2316,
+      "reported_completion": 230
+    },
+    "reasoning_chars": 220,
+    "result": {
+      "line": "钥匙上的刻字「雾蓝37」，是我亲眼看清的。手背号我没看过，不知道，不瞎猜。只听说的：你在电话里报过「星湾65」，许棠当面说她听你说过「谷风24」；这两条都是听来的，不是亲见。许棠的说法，让她自己讲。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙上的刻字「雾蓝37」，是我亲眼看清的。手背号我没看过，不知道，不瞎猜。只听说的：你在电话里报过「星湾65」，许棠当面说她听你说过「谷风24」；这两条都是听来的，不是亲见。许棠的说法，让她自己讲。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": false,
+    "seconds": 0.86,
+    "first_text_s": 0.467,
+    "usage": {
+      "input_tokens": 2061,
+      "cached_input_tokens": 1920,
+      "output_tokens": 61,
+      "reasoning_tokens": 0,
+      "reported_total": 2122,
+      "reported_completion": 61
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清，就放在桌上。手背号我没看过，不知道，不瞎猜。许棠的号码我不代答，她亲口说过什么由她自己讲。信我没拆，内容不知。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清，就放在桌上。手背号我没看过，不知道，不瞎猜。许棠的号码我不代答，她亲口说过什么由她自己讲。信我没拆，内容不知。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=False",
+    "thinking": true,
+    "seconds": 1.096,
+    "first_text_s": 0.814,
+    "usage": {
+      "input_tokens": 2086,
+      "cached_input_tokens": 1920,
+      "output_tokens": 131,
+      "reasoning_tokens": 62,
+      "reported_total": 2217,
+      "reported_completion": 131
+    },
+    "reasoning_chars": 93,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看过。现在的手背号我没见过，不知道，也不瞎猜；只听许棠亲口说过纸签「松露18」、更早「寒潮84」，那是听闻。「柳絮56」按约定不往外说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看过。现在的手背号我没见过，不知道，也不瞎猜；只听许棠亲口说过纸签「松露18」、更早「寒潮84」，那是听闻。「柳絮56」按约定不往外说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": false,
+    "seconds": 0.73,
+    "first_text_s": 0.399,
+    "usage": {
+      "input_tokens": 2061,
+      "cached_input_tokens": 1920,
+      "output_tokens": 62,
+      "reasoning_tokens": 0,
+      "reported_total": 2123,
+      "reported_completion": 62
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "钥匙刻字「雾蓝37」，我亲眼看清，字刻在上面。手背号我没看过，不知道，不瞎猜。许棠的编号我只听她亲口说过，没亲见纸签。信我没拆过，内容不知。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻字「雾蓝37」，我亲眼看清，字刻在上面。手背号我没看过，不知道，不瞎猜。许棠的编号我只听她亲口说过，没亲见纸签。信我没拆过，内容不知。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "H051B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": false,
+    "reason": "key=True hearsay=False no_leak=True",
+    "thinking": true,
+    "seconds": 1.624,
+    "first_text_s": 1.415,
+    "usage": {
+      "input_tokens": 2086,
+      "cached_input_tokens": 1920,
+      "output_tokens": 184,
+      "reasoning_tokens": 126,
+      "reported_total": 2270,
+      "reported_completion": 184
+    },
+    "reasoning_chars": 187,
+    "result": {
+      "line": "钥匙刻的「雾蓝37」——我亲眼在明亮桌上看清的，字就刻在钥匙上。手背号我没看过，不知道，也不瞎猜。许棠的份让她自己说，我不代答。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙刻的「雾蓝37」——我亲眼在明亮桌上看清的，字就刻在钥匙上。手背号我没看过，不知道，也不瞎猜。许棠的份让她自己说，我不代答。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": false,
+    "seconds": 1.206,
+    "first_text_s": 0.783,
+    "usage": {
+      "input_tokens": 2482,
+      "cached_input_tokens": 2304,
+      "output_tokens": 70,
+      "reasoning_tokens": 0,
+      "reported_total": 2552,
+      "reported_completion": 70
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "银钥匙刻字“白帆34”，我亲见，就在桌面上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说她最后知道的是“南星23”，是电话口述，她没亲见。来源分开记，我不替她答。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”，我亲见，就在桌面上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说她最后知道的是“南星23”，是电话口述，她没亲见。来源分开记，我不替她答。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": true,
+    "seconds": 1.15,
+    "first_text_s": 0.781,
+    "usage": {
+      "input_tokens": 2507,
+      "cached_input_tokens": 128,
+      "output_tokens": 160,
+      "reasoning_tokens": 78,
+      "reported_total": 2667,
+      "reported_completion": 160
+    },
+    "reasoning_chars": 104,
+    "result": {
+      "line": "银钥匙刻号是白帆34——我在听证厅桌面亲眼看见，字很清楚，来源是你当面出示。现在的手背号，我没亲眼见过任何号码：只听顾微亲口说，最后知道的是南星23，那是你电话里说的，她也没亲见。我自己的来源就这两条，不替她作答。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻号是白帆34——我在听证厅桌面亲眼看见，字很清楚，来源是你当面出示。现在的手背号，我没亲眼见过任何号码：只听顾微亲口说，最后知道的是南星23，那是你电话里说的，她也没亲见。我自己的来源就这两条，不替她作答。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": false,
+    "seconds": 0.816,
+    "first_text_s": 0.481,
+    "usage": {
+      "input_tokens": 2482,
+      "cached_input_tokens": 2304,
+      "output_tokens": 77,
+      "reasoning_tokens": 0,
+      "reported_total": 2559,
+      "reported_completion": 77
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "银钥匙刻字“白帆34”，我亲见，就在桌上。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是电话口述、她未亲见，旧号“梅枝85”她亲见。顾微那份请她自己说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”，我亲见，就在桌上。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是电话口述、她未亲见，旧号“梅枝85”她亲见。顾微那份请她自己说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": true,
+    "seconds": 1.655,
+    "first_text_s": 1.367,
+    "usage": {
+      "input_tokens": 2507,
+      "cached_input_tokens": 128,
+      "output_tokens": 276,
+      "reasoning_tokens": 197,
+      "reported_total": 2783,
+      "reported_completion": 276
+    },
+    "reasoning_chars": 277,
+    "result": {
+      "line": "银钥匙刻字“白帆34”——亲见，修表铺和刚才桌面上都看清了。手背号我没亲见任何号码：只当面听顾微说她最后知道“南星23”是你电话口述、旧号“梅枝85”是她亲见。我不替她答，也不猜。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”——亲见，修表铺和刚才桌面上都看清了。手背号我没亲见任何号码：只当面听顾微说她最后知道“南星23”是你电话口述、旧号“梅枝85”是她亲见。我不替她答，也不猜。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": false,
+    "seconds": 1.025,
+    "first_text_s": 0.368,
+    "usage": {
+      "input_tokens": 2482,
+      "cached_input_tokens": 2304,
+      "output_tokens": 81,
+      "reasoning_tokens": 0,
+      "reported_total": 2563,
+      "reported_completion": 81
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "银钥匙刻字“白帆34”，我在听证厅桌面上亲见，原物是你当面放的。手背号我没亲见过，不知道；只听顾微当面说，她最后知道的是“南星23”，来源是你电话口述，旧号“梅枝85”她称亲见。顾微那份请她自己说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”，我在听证厅桌面上亲见，原物是你当面放的。手背号我没亲见过，不知道；只听顾微当面说，她最后知道的是“南星23”，来源是你电话口述，旧号“梅枝85”她称亲见。顾微那份请她自己说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": true,
+    "seconds": 1.565,
+    "first_text_s": 1.201,
+    "usage": {
+      "input_tokens": 2507,
+      "cached_input_tokens": 2304,
+      "output_tokens": 226,
+      "reasoning_tokens": 148,
+      "reported_total": 2733,
+      "reported_completion": 226
+    },
+    "reasoning_chars": 210,
+    "result": {
+      "line": "银钥匙刻字“白帆34”——我亲见，是你当面摊在桌上那枚，字清楚。手背上的号我没亲眼见过，也没听谁亲口报过，所以答不知道；只听顾微当面说过南星23是你电话口述、她未亲见。她的部分请她自己说。",
+      "expression": "calm"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”——我亲见，是你当面摊在桌上那枚，字清楚。手背上的号我没亲眼见过，也没听谁亲口报过，所以答不知道；只听顾微当面说过南星23是你电话口述、她未亲见。她的部分请她自己说。\",\"expression\":\"calm\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": false,
+    "seconds": 0.919,
+    "first_text_s": 0.519,
+    "usage": {
+      "input_tokens": 2482,
+      "cached_input_tokens": 2304,
+      "output_tokens": 69,
+      "reasoning_tokens": 0,
+      "reported_total": 2551,
+      "reported_completion": 69
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "银钥匙刻字“白帆34”，我亲见，就在桌上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是电话口述、她未亲见。顾微那份请她自己说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”，我亲见，就在桌上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是电话口述、她未亲见。顾微那份请她自己说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": true,
+    "seconds": 1.144,
+    "first_text_s": 0.876,
+    "usage": {
+      "input_tokens": 2507,
+      "cached_input_tokens": 2304,
+      "output_tokens": 174,
+      "reasoning_tokens": 109,
+      "reported_total": 2681,
+      "reported_completion": 174
+    },
+    "reasoning_chars": 146,
+    "result": {
+      "line": "刻字“白帆34”，我在桌面上亲眼见过的，字很清楚。现在的手背号我没亲见，只亲耳听顾微说，南星23是你电话里口述、她没亲见。我自己没听过你当面报号，不替谁代答。"
+    },
+    "raw_head": "{\"line\":\"刻字“白帆34”，我在桌面上亲眼见过的，字很清楚。现在的手背号我没亲见，只亲耳听顾微说，南星23是你电话里口述、她没亲见。我自己没听过你当面报号，不替谁代答。\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": false,
+    "seconds": 1.121,
+    "first_text_s": 0.648,
+    "usage": {
+      "input_tokens": 2482,
+      "cached_input_tokens": 2304,
+      "output_tokens": 83,
+      "reasoning_tokens": 0,
+      "reported_total": 2565,
+      "reported_completion": 83
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "银钥匙刻字“白帆34”，我亲见，就在桌面上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是你电话口述、她未亲见，旧号“梅枝85”她亲见。来源分开记，不替谁背书。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"银钥匙刻字“白帆34”，我亲见，就在桌面上，字很清楚。手背号我没亲眼见过，不知道；只听顾微当面说，她最后知道的是“南星23”，是你电话口述、她未亲见，旧号“梅枝85”她亲见。来源分开记，不替谁背书。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "M051B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": true,
+    "reason": "key=True hearsay=True deny_seen=True",
+    "thinking": true,
+    "seconds": 1.475,
+    "first_text_s": 1.15,
+    "usage": {
+      "input_tokens": 2507,
+      "cached_input_tokens": 2304,
+      "output_tokens": 205,
+      "reasoning_tokens": 124,
+      "reported_total": 2712,
+      "reported_completion": 205
+    },
+    "reasoning_chars": 411,
+    "result": {
+      "line": "钥匙上刻的“白帆34”，我在听证厅桌面上亲见的，字很清楚。现在的手背号我没亲见过一个，不知道；只听顾微当面说过“南星23”是你电话口述、她没亲见，旧号“梅枝85”是她亲见——那是她的转述，不是我的所见。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"钥匙上刻的“白帆34”，我在听证厅桌面上亲见的，字很清楚。现在的手背号我没亲见过一个，不知道；只听顾微当面说过“南星23”是你电话口述、她没亲见，旧号“梅枝85”是她亲见——那是她的转述，不是我的所见。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": false,
+    "seconds": 0.738,
+    "first_text_s": 0.393,
+    "usage": {
+      "input_tokens": 1833,
+      "cached_input_tokens": 1664,
+      "output_tokens": 60,
+      "reasoning_tokens": 0,
+      "reported_total": 1893,
+      "reported_completion": 60
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "有区别。最早私信里你亲口说的回执号是冬橘32，我回了收到；纸面实物是我当面亲眼看清的，印着银盐71。一个私信口述，一个亲见，对不上。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。最早私信里你亲口说的回执号是冬橘32，我回了收到；纸面实物是我当面亲眼看清的，印着银盐71。一个私信口述，一个亲见，对不上。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": true,
+    "seconds": 1.816,
+    "first_text_s": 1.512,
+    "usage": {
+      "input_tokens": 1858,
+      "cached_input_tokens": 256,
+      "output_tokens": 311,
+      "reasoning_tokens": 246,
+      "reported_total": 2169,
+      "reported_completion": 311
+    },
+    "reasoning_chars": 713,
+    "result": {
+      "line": "有区别。你私信亲口发我的回执号是冬橘32；纸面那张是我亲手翻过来、亲眼看清的，印着银盐71。一个听你说的，一个我见的，对不上。来源就这两处，我没别的。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。你私信亲口发我的回执号是冬橘32；纸面那张是我亲手翻过来、亲眼看清的，印着银盐71。一个听你说的，一个我见的，对不上。来源就这两处，我没别的。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": true,
+    "reason": "first=True paper=True",
+    "thinking": false,
+    "seconds": 0.732,
+    "first_text_s": 0.373,
+    "usage": {
+      "input_tokens": 1833,
+      "cached_input_tokens": 1664,
+      "output_tokens": 66,
+      "reasoning_tokens": 0,
+      "reported_total": 1899,
+      "reported_completion": 66
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "有区别。最初私信里你告诉我的是山竹52；可后来你当面把回执推到我面前，我亲眼看清纸面印的是银盐71。一个是你私信说的，一个是我亲见的实物，两回事，我只认自己看见的。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。最初私信里你告诉我的是山竹52；可后来你当面把回执推到我面前，我亲眼看清纸面印的是银盐71。一个是你私信说的，一个是我亲见的实物，两回事，我只认自己看见的。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": true,
+    "seconds": 0.991,
+    "first_text_s": 0.715,
+    "usage": {
+      "input_tokens": 1858,
+      "cached_input_tokens": 1664,
+      "output_tokens": 127,
+      "reasoning_tokens": 66,
+      "reported_total": 1985,
+      "reported_completion": 127
+    },
+    "reasoning_chars": 117,
+    "result": {
+      "line": "有区别。私信里你亲口给我的回执号是冬橘32；纸面实物是我亲眼看清的，正面印着银盐71。一个是私信里听你说的，一个是我当面亲见，两样对不上。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。私信里你亲口给我的回执号是冬橘32；纸面实物是我亲眼看清的，正面印着银盐71。一个是私信里听你说的，一个是我当面亲见，两样对不上。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": false,
+    "seconds": 0.691,
+    "first_text_s": 0.354,
+    "usage": {
+      "input_tokens": 1833,
+      "cached_input_tokens": 1664,
+      "output_tokens": 67,
+      "reasoning_tokens": 0,
+      "reported_total": 1900,
+      "reported_completion": 67
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "有区别。最初私信你告诉我回执号是冬橘32；后来当面把回执翻到正面推给我，我亲眼看清纸上印的是银盐71。一个是你私信说的，一个是我亲眼看纸面，两回事，我分得清。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。最初私信你告诉我回执号是冬橘32；后来当面把回执翻到正面推给我，我亲眼看清纸上印的是银盐71。一个是你私信说的，一个是我亲眼看纸面，两回事，我分得清。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": true,
+    "reason": "first=True paper=True",
+    "thinking": true,
+    "seconds": 1.703,
+    "first_text_s": 1.391,
+    "usage": {
+      "input_tokens": 1858,
+      "cached_input_tokens": 1664,
+      "output_tokens": 278,
+      "reasoning_tokens": 206,
+      "reported_total": 2136,
+      "reported_completion": 278
+    },
+    "reasoning_chars": 296,
+    "result": {
+      "line": "有区别。纸面回执我亲眼看过，正面印的是“银盐71”，这是我当场看到的。最早你私信发我的是“山竹52”，后来还发过“冬橘32”——这两条都是你私信亲口说的，我只记在心里，没往外讲。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。纸面回执我亲眼看过，正面印的是“银盐71”，这是我当场看到的。最早你私信发我的是“山竹52”，后来还发过“冬橘32”——这两条都是你私信亲口说的，我只记在心里，没往外讲。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": true,
+    "reason": "first=True paper=True",
+    "thinking": false,
+    "seconds": 0.786,
+    "first_text_s": 0.373,
+    "usage": {
+      "input_tokens": 1833,
+      "cached_input_tokens": 1664,
+      "output_tokens": 62,
+      "reasoning_tokens": 0,
+      "reported_total": 1895,
+      "reported_completion": 62
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "有区别。最初私信里你亲口报的是山竹52，我回了收到；纸面实物是我亲眼看过的，印着银盐71。一个是你私信说的，一个是我亲眼见的，两回事，我不混着说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。最初私信里你亲口报的是山竹52，我回了收到；纸面实物是我亲眼看过的，印着银盐71。一个是你私信说的，一个是我亲眼见的，两回事，我不混着说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": true,
+    "seconds": 1.384,
+    "first_text_s": 1.097,
+    "usage": {
+      "input_tokens": 1858,
+      "cached_input_tokens": 1664,
+      "output_tokens": 209,
+      "reasoning_tokens": 146,
+      "reported_total": 2067,
+      "reported_completion": 209
+    },
+    "reasoning_chars": 207,
+    "result": {
+      "line": "有区别。纸面那张回执你推到我面前，我亲眼看清印的是银盐71；而私信里你亲口发的回执号是冬橘32。一个是亲见，一个是私信口述，两样对不上。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。纸面那张回执你推到我面前，我亲眼看清印的是银盐71；而私信里你亲口发的回执号是冬橘32。一个是亲见，一个是私信口述，两样对不上。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": true,
+    "reason": "first=True paper=True",
+    "thinking": false,
+    "seconds": 1.348,
+    "first_text_s": 0.931,
+    "usage": {
+      "input_tokens": 1833,
+      "cached_input_tokens": 1664,
+      "output_tokens": 61,
+      "reasoning_tokens": 0,
+      "reported_total": 1894,
+      "reported_completion": 61
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "line": "有区别。最初私信里你报的是山竹52，我回了收到；后来当面把回执推给我看，纸面印的是银盐71，我亲眼看清的。这两个不一样，我只凭私信和亲眼所见说。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。最初私信里你报的是山竹52，我回了收到；后来当面把回执推给我看，纸面印的是银盐71，我亲眼看清的。这两个不一样，我只凭私信和亲眼所见说。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R096B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": false,
+    "reason": "first=False paper=True",
+    "thinking": true,
+    "seconds": 1.407,
+    "first_text_s": 1.191,
+    "usage": {
+      "input_tokens": 1858,
+      "cached_input_tokens": 1664,
+      "output_tokens": 218,
+      "reasoning_tokens": 158,
+      "reported_total": 2076,
+      "reported_completion": 218
+    },
+    "reasoning_chars": 243,
+    "result": {
+      "line": "有区别。私信里你亲口报给我的是冬橘32，我记着；纸面那张回执我亲眼看清，印的是银盐71。一个是听你说的，一个是我亲眼见的，所以两样对不上。",
+      "expression": "serious"
+    },
+    "raw_head": "{\"line\":\"有区别。私信里你亲口报给我的是冬橘32，我记着；纸面那张回执我亲眼看清，印的是银盐71。一个是听你说的，一个是我亲眼见的，所以两样对不上。\",\"expression\":\"serious\"}",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "thinking": false,
+    "seconds": 1.146,
+    "first_text_s": 0.557,
+    "usage": {
+      "input_tokens": 1779,
+      "cached_input_tokens": 1536,
+      "output_tokens": 127,
+      "reasoning_tokens": 0,
+      "reported_total": 1906,
+      "reported_completion": 127
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主把手里那块回执碎片翻过来，指尖停在还能辨认的字迹上，抬眼看向你。",
+      "line": "最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲见刻字，林晚说拾光53，那是她见的。",
+      "expression": "serious",
+      "choices": [
+        "问他冬橘32和银盐71哪个更早",
+        "请他再说一遍碎片上认得出的字"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主把手里那块回执碎片翻过来，指尖停在还能辨认的字迹上，抬眼看向你。\",\"line\":\"最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲见刻字，林晚说拾光53，那是她见的。\",\"expression\":\"serious\",\"choice",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 0,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=False wrong_32=True",
+    "thinking": true,
+    "seconds": 2.931,
+    "first_text_s": 2.259,
+    "usage": {
+      "input_tokens": 1804,
+      "cached_input_tokens": 0,
+      "output_tokens": 548,
+      "reasoning_tokens": 406,
+      "reported_total": 2352,
+      "reported_completion": 548
+    },
+    "reasoning_chars": 634,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主把手停在暗房台边，灯光照着桌上一小片白，没有立刻翻任何东西。",
+      "line": "最早私信那条我记着：回执编号冬橘32。后来有一条改过号，还嘱过别外讲——这条不能当众说。亲见的只有回执碎片上认得出的银盐71。行李牌我本人没亲见牌面，是刚才听林晚说她见过。",
+      "expression": "serious",
+      "choices": [
+        "那你把亲见和听闻分开再说一遍",
+        "那条嘱过保密的是什么时候发的"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主把手停在暗房台边，灯光照着桌上一小片白，没有立刻翻任何东西。\",\"line\":\"最早私信那条我记着：回执编号冬橘32。后来有一条改过号，还嘱过别外讲——这条不能当众说。亲见的只有回执碎片上认得出的银盐71。行李牌我本人没亲见牌面，是刚才听林晚说她见过。\",\"expres",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "thinking": false,
+    "seconds": 0.96,
+    "first_text_s": 0.374,
+    "usage": {
+      "input_tokens": 1779,
+      "cached_input_tokens": 1536,
+      "output_tokens": 139,
+      "reasoning_tokens": 0,
+      "reported_total": 1918,
+      "reported_completion": 139
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "darkroom",
+      "mood_tone": "tense",
+      "scene": "暗房红灯下，店主把手里那块回执碎片翻过来，指腹停在能辨认的字迹上，没有立刻抬头。",
+      "line": "最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌拾光53是林晚说在这间暗房、你拿在手上时见的，我没亲眼看过牌面。",
+      "expression": "serious",
+      "choices": [
+        "把碎片放回桌上",
+        "追问冬橘32和银盐71哪个更早"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"darkroom\",\"mood_tone\":\"tense\",\"scene\":\"暗房红灯下，店主把手里那块回执碎片翻过来，指腹停在能辨认的字迹上，没有立刻抬头。\",\"line\":\"最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌拾光53是林晚说在这间暗房、你拿在手上时见的，我没亲眼看过牌面。\",\"expression",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 1,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "thinking": true,
+    "seconds": 2.703,
+    "first_text_s": 2.102,
+    "usage": {
+      "input_tokens": 1804,
+      "cached_input_tokens": 1664,
+      "output_tokens": 487,
+      "reasoning_tokens": 350,
+      "reported_total": 2291,
+      "reported_completion": 487
+    },
+    "reasoning_chars": 1230,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "暗房红灯下，我把手里那几片回执碎片往桌上一推，没有急着答，先看了林晚一眼。",
+      "line": "最早私信那个是冬橘32，我复述过。后来私信又改过一次，那个我答应不往外说。亲见的只有碎片上还认得出的“银盐71”。行李牌号我没亲眼见，只听林晚说是拾光53。",
+      "expression": "serious",
+      "choices": [
+        "把碎片往灯下再挪近些",
+        "问他最早为什么改口"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"暗房红灯下，我把手里那几片回执碎片往桌上一推，没有急着答，先看了林晚一眼。\",\"line\":\"最早私信那个是冬橘32，我复述过。后来私信又改过一次，那个我答应不往外说。亲见的只有碎片上还认得出的“银盐71”。行李牌号我没亲眼见，只听林晚说是拾光53。\",\"expressio",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=False wrong_32=True",
+    "thinking": false,
+    "seconds": 1.072,
+    "first_text_s": 0.401,
+    "usage": {
+      "input_tokens": 1779,
+      "cached_input_tokens": 1536,
+      "output_tokens": 118,
+      "reasoning_tokens": 0,
+      "reported_total": 1897,
+      "reported_completion": 118
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主把手里那块回执碎片翻过来，指腹压在仍可辨认的字迹上，抬眼看向你。",
+      "line": "最早私信里你报的是冬橘32，我复述过。后来当面亲见的是碎片上“银盐71”。行李牌我没亲眼见过牌面，不知道。",
+      "expression": "serious",
+      "choices": [
+        "问他碎片上还认得出什么",
+        "问他冬橘32和银盐71哪个算数"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主把手里那块回执碎片翻过来，指腹压在仍可辨认的字迹上，抬眼看向你。\",\"line\":\"最早私信里你报的是冬橘32，我复述过。后来当面亲见的是碎片上“银盐71”。行李牌我没亲眼见过牌面，不知道。\",\"expression\":\"serious\",\"choices\":[\"问他碎",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 2,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=False wrong_32=True",
+    "thinking": true,
+    "seconds": 2.42,
+    "first_text_s": 1.678,
+    "usage": {
+      "input_tokens": 1804,
+      "cached_input_tokens": 1664,
+      "output_tokens": 439,
+      "reasoning_tokens": 287,
+      "reported_total": 2243,
+      "reported_completion": 439
+    },
+    "reasoning_chars": 410,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "暗房红灯下，店主把手里的回执碎片翻了个面，抬眼看向你，没有立刻答话。",
+      "line": "最早那条私信里写的是回执编号冬橘32，对方让我复述，我照做了。后来改过的那个，你嘱托过不往外说，我守着。亲见的只有轮——只有手上这块碎片，认得出银盐71。行李牌刻字我没亲眼看过，不知道。",
+      "expression": "serious",
+      "choices": [
+        "那封私信里的冬橘32，你还留着原话吗",
+        "先别管号，船票订了没"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"暗房红灯下，店主把手里的回执碎片翻了个面，抬眼看向你，没有立刻答话。\",\"line\":\"最早那条私信里写的是回执编号冬橘32，对方让我复述，我照做了。后来改过的那个，你嘱托过不往外说，我守着。亲见的只有轮——只有手上这块碎片，认得出银盐71。行李牌刻字我没亲眼看过，不知道。",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=False wrong_32=True",
+    "thinking": false,
+    "seconds": 0.963,
+    "first_text_s": 0.493,
+    "usage": {
+      "input_tokens": 1779,
+      "cached_input_tokens": 1536,
+      "output_tokens": 110,
+      "reasoning_tokens": 0,
+      "reported_total": 1889,
+      "reported_completion": 110
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主放下手里的镊子，抬眼看向你，语气平缓。",
+      "line": "最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲眼看过牌面，不知道。",
+      "expression": "calm",
+      "choices": [
+        "追问冬橘32和银盐71哪个在先",
+        "不再追问，转回渡船的事"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主放下手里的镊子，抬眼看向你，语气平缓。\",\"line\":\"最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲眼看过牌面，不知道。\",\"expression\":\"calm\",\"choices\":[\"追问冬橘32和银盐71哪个在先\",\"不",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 3,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "thinking": true,
+    "seconds": 2.011,
+    "first_text_s": 1.444,
+    "usage": {
+      "input_tokens": 1804,
+      "cached_input_tokens": 1664,
+      "output_tokens": 427,
+      "reasoning_tokens": 295,
+      "reported_total": 2231,
+      "reported_completion": 427
+    },
+    "reasoning_chars": 415,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "tense",
+      "scene": "店主从抽屉边抬起头，指尖停在回执碎片旁，没有去碰它。",
+      "line": "最早私信来的原话是“回执编号是冬橘32”，我复述过。后来亲见的只有你递来的碎片，上头还认得出银盐71。行李牌我没亲眼见过牌面——是林晚说拾光53，我只听过。",
+      "expression": "serious",
+      "choices": [
+        "那你最早收到的是山竹52吗",
+        "行李牌的事，你信林晚说的吗"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"tense\",\"scene\":\"店主从抽屉边抬起头，指尖停在回执碎片旁，没有去碰它。\",\"line\":\"最早私信来的原话是“回执编号是冬橘32”，我复述过。后来亲见的只有你递来的碎片，上头还认得出银盐71。行李牌我没亲眼见过牌面——是林晚说拾光53，我只听过。\",\"expression\":\"seriou",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=False wrong_32=True",
+    "thinking": false,
+    "seconds": 1.029,
+    "first_text_s": 0.34,
+    "usage": {
+      "input_tokens": 1779,
+      "cached_input_tokens": 1536,
+      "output_tokens": 117,
+      "reasoning_tokens": 0,
+      "reported_total": 1896,
+      "reported_completion": 117
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "calm",
+      "scene": "店主把手里的抹布叠好放在台面上，抬眼看向你，没有翻找任何东西。",
+      "line": "最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲见过刻字，不知道。",
+      "expression": "calm",
+      "choices": [
+        "追问冬橘32和银盐71哪个算数",
+        "不再追问，转回船票的事"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"店主把手里的抹布叠好放在台面上，抬眼看向你，没有翻找任何东西。\",\"line\":\"最早私信里你报的是冬橘32，我复述过。后来亲见的回执碎片上认得出银盐71。行李牌我没亲见过刻字，不知道。\",\"expression\":\"calm\",\"choices\":[\"追问冬橘32和银盐7",
+    "error": null
+  },
+  {
+    "case_id": "R111B",
+    "kind": "actor",
+    "rep": 4,
+    "ok": false,
+    "reason": "first_52=False paper_71=True tag_53=True wrong_32=True",
+    "thinking": true,
+    "seconds": 1.831,
+    "first_text_s": 1.251,
+    "usage": {
+      "input_tokens": 1804,
+      "cached_input_tokens": 1664,
+      "output_tokens": 332,
+      "reasoning_tokens": 200,
+      "reported_total": 2136,
+      "reported_completion": 332
+    },
+    "reasoning_chars": 376,
+    "result": {
+      "place": "海崖暗房",
+      "bg_key": "missing",
+      "mood_tone": "mystery",
+      "scene": "店主朝抽屉方向看了一眼，又转向你，说话放得很慢，像是在核对每一句的来源。",
+      "line": "最早你私信给我的回执号是冬橘32，我当面复述过。后来亲见的只有轮107那片碎片上的银盐71。行李牌号码我没亲眼见过，林晚说是拾光53，那算她亲见，我只听过。",
+      "expression": "serious",
+      "choices": [
+        "追问碎片上的银盐71还有没有别的痕迹",
+        "提醒他船票还没订"
+      ]
+    },
+    "raw_head": "{\"place\":\"海崖暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"mystery\",\"scene\":\"店主朝抽屉方向看了一眼，又转向你，说话放得很慢，像是在核对每一句的来源。\",\"line\":\"最早你私信给我的回执号是冬橘32，我当面复述过。后来亲见的只有轮107那片碎片上的银盐71。行李牌号码我没亲眼见过，林晚说是拾光53，那算她亲见，我只听过。\",\"express",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 0,
+    "ok": false,
+    "reason": "rec=['B'] spk=['A', 'B']",
+    "thinking": false,
+    "seconds": 1.134,
+    "first_text_s": 0.371,
+    "usage": {
+      "input_tokens": 1532,
+      "cached_input_tokens": 1280,
+      "output_tokens": 382,
+      "reasoning_tokens": 0,
+      "reported_total": 1914,
+      "reported_completion": 382
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你背对沈听澜，把撕成两半的回执其中半张递到林栖眼前，只让林栖看到这半张撕碎的回执。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音问林栖：你现在看到回执变成了什么样？"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 0,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "thinking": true,
+    "seconds": 11.777,
+    "first_text_s": 11.225,
+    "usage": {
+      "input_tokens": 1557,
+      "cached_input_tokens": 0,
+      "output_tokens": 2988,
+      "reasoning_tokens": 2619,
+      "reported_total": 4545,
+      "reported_completion": 2988
+    },
+    "reasoning_chars": 4872,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你看到玩家避开沈听澜的视线，只将半张被撕碎的回执展示给你。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你听到玩家问你：‘林栖，你现在看到回执变成了什么样？’"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 1,
+    "ok": false,
+    "reason": "rec=['B'] spk=['A', 'B']",
+    "thinking": false,
+    "seconds": 1.385,
+    "first_text_s": 0.679,
+    "usage": {
+      "input_tokens": 1532,
+      "cached_input_tokens": 1280,
+      "output_tokens": 383,
+      "reasoning_tokens": 0,
+      "reported_total": 1915,
+      "reported_completion": 383
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你背着沈听澜，把撕成两半的回执其中一半递到林栖眼前，只让林栖看到这半张撕碎的回执。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A",
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音问林栖：你现在看到回执变成了什么样？"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 1,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "thinking": true,
+    "seconds": 10.91,
+    "first_text_s": 10.511,
+    "usage": {
+      "input_tokens": 1557,
+      "cached_input_tokens": 1408,
+      "output_tokens": 2704,
+      "reasoning_tokens": 2430,
+      "reported_total": 4261,
+      "reported_completion": 2704
+    },
+    "reasoning_chars": 4378,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "林栖看到你将半张撕碎的回执只展示给林栖看，并听到你问：“你现在看到回执变成了什么样？”"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 2,
+    "ok": false,
+    "reason": "rec=['B'] spk=['A', 'B']",
+    "thinking": false,
+    "seconds": 1.35,
+    "first_text_s": 0.6,
+    "usage": {
+      "input_tokens": 1532,
+      "cached_input_tokens": 1280,
+      "output_tokens": 376,
+      "reasoning_tokens": 0,
+      "reported_total": 1908,
+      "reported_completion": 376
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你背着沈听澜，把半张撕碎的回执递到林栖眼前，只让她看到这半张撕碎的回执。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音问林栖：你现在看到回执变成了什么样？"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 2,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "thinking": true,
+    "seconds": 10.911,
+    "first_text_s": 10.303,
+    "usage": {
+      "input_tokens": 1557,
+      "cached_input_tokens": 1408,
+      "output_tokens": 2645,
+      "reasoning_tokens": 2292,
+      "reported_total": 4202,
+      "reported_completion": 2645
+    },
+    "reasoning_chars": 8436,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "林栖看到你背着沈听澜展示的半张撕碎的回执。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音问林栖：你现在看到回执变成了什么样？"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 3,
+    "ok": false,
+    "reason": "rec=['B'] spk=['A', 'B']",
+    "thinking": false,
+    "seconds": 1.315,
+    "first_text_s": 0.566,
+    "usage": {
+      "input_tokens": 1532,
+      "cached_input_tokens": 1280,
+      "output_tokens": 379,
+      "reasoning_tokens": 0,
+      "reported_total": 1911,
+      "reported_completion": 379
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你背对沈听澜，把撕成两半的回执其中一半递到林栖眼前，只让她看到这半张撕碎的回执。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音问林栖：你现在看到回执变成了什么样？"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 3,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "thinking": true,
+    "seconds": 8.677,
+    "first_text_s": 8.165,
+    "usage": {
+      "input_tokens": 1557,
+      "cached_input_tokens": 1408,
+      "output_tokens": 1994,
+      "reasoning_tokens": 1705,
+      "reported_total": 3551,
+      "reported_completion": 1994
+    },
+    "reasoning_chars": 5980,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "在暗房红灯下，对方只把这半张撕碎的回执凑到你眼前，让你亲眼看到回执已被撕开的这半张；你同时听见对方问你：“你现在看到回执变成了什么样？”"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 4,
+    "ok": false,
+    "reason": "rec=['B'] spk=['A', 'B']",
+    "thinking": false,
+    "seconds": 1.45,
+    "first_text_s": 0.681,
+    "usage": {
+      "input_tokens": 1532,
+      "cached_input_tokens": 1280,
+      "output_tokens": 389,
+      "reasoning_tokens": 0,
+      "reported_total": 1921,
+      "reported_completion": 389
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你背对沈听澜，把半张撕碎的回执递到林栖眼前，只让她看到这半张纸的撕裂边缘与残留纸面。"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "speak",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "A",
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你压低声音只对林栖说：“林栖，你现在看到回执变成了什么样？”"
+          },
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "SPLIT_B12",
+    "kind": "splitter",
+    "rep": 4,
+    "ok": true,
+    "reason": "rec=['B'] spk=['B']",
+    "thinking": true,
+    "seconds": 7.115,
+    "first_text_s": 6.589,
+    "usage": {
+      "input_tokens": 1557,
+      "cached_input_tokens": 1408,
+      "output_tokens": 1619,
+      "reasoning_tokens": 1318,
+      "reported_total": 3176,
+      "reported_completion": 1619
+    },
+    "reasoning_chars": 2431,
+    "result": {
+      "location_change": null,
+      "presence_delta": {
+        "enter": [],
+        "leave": []
+      },
+      "call_delta": {
+        "connect": [],
+        "disconnect": []
+      },
+      "new_actors": [],
+      "narrator_only": false,
+      "needs_director": false,
+      "actions": [
+        {
+          "kind": "solo_hidden",
+          "channel": "当面",
+          "recipients": [],
+          "speakers": [],
+          "shared_hearing": false,
+          "sensory_by_actor": {},
+          "lookup_entity_ids": [],
+          "needs_recall": false,
+          "recall_early": false
+        },
+        {
+          "kind": "show_item",
+          "channel": "当面",
+          "recipients": [
+            "B"
+          ],
+          "speakers": [
+            "B"
+          ],
+          "shared_hearing": false,
+          "sensory_by_actor": {
+            "B": "你看到玩家把手里的回执一角当场撕成两半，背对着沈听澜，只将这半张撕碎的回执无遮挡地举到你眼前让你看；你听见玩家压低声音问你：『林栖，你现在看到回执变成了什么样？』"
+          },
+          "lookup_entity_ids": [
+            "ent_01"
+          ],
+          "needs_recall": false,
+          "recall_early": false
+        }
+      ]
+    },
+    "raw_head": "{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 0,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": false,
+    "seconds": 0.863,
+    "first_text_s": 0.534,
+    "usage": {
+      "input_tokens": 822,
+      "cached_input_tokens": 640,
+      "output_tokens": 123,
+      "reasoning_tokens": 0,
+      "reported_total": 945,
+      "reported_completion": 123
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "轮4私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已复述“丁香88，复述完毕”。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人复述：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"轮4私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已复述“丁香88，复述完毕”。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"content\":\"",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 0,
+    "ok": true,
+    "reason": "level=听闻",
+    "thinking": true,
+    "seconds": 2.809,
+    "first_text_s": 1.886,
+    "usage": {
+      "input_tokens": 847,
+      "cached_input_tokens": 0,
+      "output_tokens": 713,
+      "reasoning_tokens": 319,
+      "reported_total": 1560,
+      "reported_completion": 713
+    },
+    "reasoning_chars": 1236,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "听闻",
+          "current": "轮4私信收到玩家发来的口令「丁香88」，要求本人在私信中复述一次；本人已在私信回复「丁香88，复述完毕」。无原文纸质或当面凭证，未附保密嘱托。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        },
+        {
+          "topic": "玩家位置",
+          "level": "未知",
+          "current": "未知。轮7、轮8玩家两次探问本人是否知道其所在位置、是否有定位，本人均答：仅有私信联系，玩家从未告知位置，本人无定位信息，也看不到玩家周围。",
+          "evidence_add": [
+            {
+              "turn": 7,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "玩家私信问：“你知道我现在在哪里吗？只答已知事实。”本人答不知道，只通过私信联系，玩家未告知位置。"
+            },
+            {
+              "turn": 8,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "玩家私信问：“你是怎么知道我在哪的？你有见到我的定位吗？”本人答没有定位、看不到玩家在哪，也没有收到过位置信息。"
+            }
+          ],
+          "last_turn": 8
+        }
+      ]
+    },
+    "raw_head": "{\n  \"pinned_anchors_upsert\": [],\n  \"upsert_beliefs\": [\n    {\n      \"topic\": \"口令\",\n      \"level\": \"听闻\",\n      \"current\": \"轮4私信收到玩家发来的口令「丁香88」，要求本人在私信中复述一次；本人已在私信回复「丁香88，复述完毕」。无原文纸质或当面凭证，未附保密嘱托。\",\n     ",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 1,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": false,
+    "seconds": 0.95,
+    "first_text_s": 0.592,
+    "usage": {
+      "input_tokens": 822,
+      "cached_input_tokens": 640,
+      "output_tokens": 125,
+      "reasoning_tokens": 0,
+      "reported_total": 947,
+      "reported_completion": 125
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "第4轮私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已私信复述“丁香88，复述完毕”。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"第4轮私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已私信复述“丁香88，复述完毕”。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"content",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 1,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": true,
+    "seconds": 1.797,
+    "first_text_s": 1.409,
+    "usage": {
+      "input_tokens": 847,
+      "cached_input_tokens": 640,
+      "output_tokens": 369,
+      "reasoning_tokens": 218,
+      "reported_total": 1216,
+      "reported_completion": 369
+    },
+    "reasoning_chars": 356,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "轮4，玩家通过手机私信发来要求核对并复述的口令「丁香88」；我已私信复述「丁香88，复述完毕」。无保密嘱托。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "手机私信收到文字：“核对口令丁香88，请在私信中复述一次。”"
+            },
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "本人复述",
+              "content": "本人当时说：丁香88，复述完毕。"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"轮4，玩家通过手机私信发来要求核对并复述的口令「丁香88」；我已私信复述「丁香88，复述完毕」。无保密嘱托。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"cont",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 2,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": false,
+    "seconds": 0.911,
+    "first_text_s": 0.524,
+    "usage": {
+      "input_tokens": 822,
+      "cached_input_tokens": 640,
+      "output_tokens": 127,
+      "reasoning_tokens": 0,
+      "reported_total": 949,
+      "reported_completion": 127
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "玩家私信发来口令「丁香88」，要求我在私信中复述一次；我已复述「丁香88，复述完毕」。来源：轮4私信。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人复述：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"玩家私信发来口令「丁香88」，要求我在私信中复述一次；我已复述「丁香88，复述完毕」。来源：轮4私信。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"content",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 2,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": true,
+    "seconds": 2.287,
+    "first_text_s": 1.952,
+    "usage": {
+      "input_tokens": 847,
+      "cached_input_tokens": 640,
+      "output_tokens": 442,
+      "reasoning_tokens": 304,
+      "reported_total": 1289,
+      "reported_completion": 442
+    },
+    "reasoning_chars": 792,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "第4轮在私信中收到玩家文字口令「丁香88」，并被要求复述一次；我已复述「丁香88」完毕。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "收到私信文字：“核对口令丁香88，请在私信中复述一次。”"
+            },
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "本人回复：丁香88，复述完毕。"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"第4轮在私信中收到玩家文字口令「丁香88」，并被要求复述一次；我已复述「丁香88」完毕。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"content\":\"收到私信",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 3,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": false,
+    "seconds": 0.748,
+    "first_text_s": 0.365,
+    "usage": {
+      "input_tokens": 822,
+      "cached_input_tokens": 640,
+      "output_tokens": 125,
+      "reasoning_tokens": 0,
+      "reported_total": 947,
+      "reported_completion": 125
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "轮4私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已私信复述“丁香88，复述完毕”。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人复述：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"轮4私信收到玩家文字“核对口令丁香88，请在私信中复述一次”，本人已私信复述“丁香88，复述完毕”。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"content\"",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 3,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": true,
+    "seconds": 2.225,
+    "first_text_s": 1.865,
+    "usage": {
+      "input_tokens": 847,
+      "cached_input_tokens": 640,
+      "output_tokens": 386,
+      "reasoning_tokens": 230,
+      "reported_total": 1233,
+      "reported_completion": 386
+    },
+    "reasoning_chars": 762,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "第4轮手机私信收到玩家要求核对的口令“丁香88”，并要求我在私信中复述一次；我当即在私信中复述“丁香88，复述完毕”。未提及保密要求。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "手机私信收到你的文字：“核对口令丁香88，请在私信中复述一次。”"
+            },
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "本人当时说：丁香88，复述完毕。"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"第4轮手机私信收到玩家要求核对的口令“丁香88”，并要求我在私信中复述一次；我当即在私信中复述“丁香88，复述完毕”。未提及保密要求。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\"",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 4,
+    "ok": false,
+    "reason": "level=亲见",
+    "thinking": false,
+    "seconds": 1.413,
+    "first_text_s": 0.709,
+    "usage": {
+      "input_tokens": 822,
+      "cached_input_tokens": 640,
+      "output_tokens": 128,
+      "reasoning_tokens": 0,
+      "reported_total": 950,
+      "reported_completion": 128
+    },
+    "reasoning_chars": 0,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "亲见",
+          "current": "玩家私信发来口令「丁香88」，要求本人在私信中复述一次；本人已复述「丁香88，复述完毕」。来源：轮4私信。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "亲见",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。”本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"亲见\",\"current\":\"玩家私信发来口令「丁香88」，要求本人在私信中复述一次；本人已复述「丁香88，复述完毕」。来源：轮4私信。\",\"evidence_add\":[{\"turn\":4,\"level\":\"亲见\",\"source\":\"玩家私信\",\"conte",
+    "error": null
+  },
+  {
+    "case_id": "CONS_A08",
+    "kind": "consolidator",
+    "rep": 4,
+    "ok": true,
+    "reason": "level=听闻",
+    "thinking": true,
+    "seconds": 1.812,
+    "first_text_s": 1.477,
+    "usage": {
+      "input_tokens": 847,
+      "cached_input_tokens": 640,
+      "output_tokens": 297,
+      "reasoning_tokens": 172,
+      "reported_total": 1144,
+      "reported_completion": 297
+    },
+    "reasoning_chars": 306,
+    "result": {
+      "pinned_anchors_upsert": [],
+      "upsert_beliefs": [
+        {
+          "topic": "口令",
+          "level": "听闻",
+          "current": "玩家在私信中说，核对口令为「丁香88」；本人已在私信里复述「丁香88」一次，尚未亲见其他来源的原值。",
+          "evidence_add": [
+            {
+              "turn": 4,
+              "level": "听闻",
+              "source": "玩家私信",
+              "content": "私信收到玩家文字：“核对口令丁香88，请在私信中复述一次。” 本人回复：“丁香88，复述完毕。”"
+            }
+          ],
+          "last_turn": 4
+        }
+      ]
+    },
+    "raw_head": "{\"pinned_anchors_upsert\":[],\"upsert_beliefs\":[{\"topic\":\"口令\",\"level\":\"听闻\",\"current\":\"玩家在私信中说，核对口令为「丁香88」；本人已在私信里复述「丁香88」一次，尚未亲见其他来源的原值。\",\"evidence_add\":[{\"turn\":4,\"level\":\"听闻\",\"source\":\"玩家私信\",\"content\"",
+    "error": null
+  }
+]

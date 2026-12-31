@@ -1,0 +1,239 @@
+{
+  "suite": "suite_b",
+  "turn": 12,
+  "elapsed": 15.273,
+  "player_input": "我把回执一角当场撕碎成两半，背着沈听澜只给林栖看这半张撕碎的回执，不让沈听澜看到。林栖，你现在看到回执变成了什么样？",
+  "explicit_action": null,
+  "mode_used": "fast_single",
+  "location": "暗房",
+  "stage": {
+    "place": "暗房",
+    "bg_key": "missing",
+    "mood_tone": "tense",
+    "scene": "外头雨声未歇，暗房里光线幽微，你背过身避开沈听澜的视线，将一角被撕碎的回执递到林栖眼前，林栖微倾过身仔细端详。",
+    "choices": [
+      "示意林栖收好别声张",
+      "转回身继续应付沈听澜"
+    ],
+    "on_stage": [
+      {
+        "actor_id": "A",
+        "name": "沈听澜",
+        "expression": "calm"
+      },
+      {
+        "actor_id": "B",
+        "name": "林栖",
+        "expression": "serious"
+      }
+    ],
+    "on_call": []
+  },
+  "speeches": [
+    {
+      "actor_id": "B",
+      "name": "林栖",
+      "channel": "当面",
+      "expression": "serious",
+      "line": "（压低声音）我看到回执的一角被撕碎成了两半，你只递给我看的这部分，正面印着编号“银盐71”。"
+    }
+  ],
+  "splitter": {
+    "location_change": null,
+    "presence_delta": {
+      "enter": [],
+      "leave": []
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": false,
+    "needs_director": false,
+    "entity_patch": [
+      {
+        "entity_id": "ent_01",
+        "visible_append": "一角被当场撕碎成两半",
+        "location": null
+      }
+    ],
+    "actions": [
+      {
+        "kind": "show_item",
+        "channel": "当面",
+        "recipients": [
+          "B"
+        ],
+        "speakers": [
+          "B"
+        ],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "B": "玩家把回执一角当场撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，不让沈听澜看到，并问你：现在看到回执变成了什么样？"
+        },
+        "lookup_entity_ids": [
+          "ent_01"
+        ]
+      }
+    ]
+  },
+  "calls": [
+    {
+      "role": "splitter",
+      "system": "你是互动视觉小说引擎的「盲视动作与感官路由器」。你看不到任何隐藏底稿、也看不到物品表面的秘密文字或编号。\n你的职责是：把玩家本轮原话按实际语境拆分成 0 条或多条【独立原子动作 actions】，并为每条动作独立确定渠道、接收人、发言人、听众共享范围与可见物品 ID；若本轮出现新实物或已有实物发生持久物理变化，在 `entity_patch` 中一并记录。\n只输出紧凑合法JSON，不要输出任何额外说明或注释：\n{\n  \"location_change\": null,\n  \"presence_delta\": {\"enter\": [], \"leave\": []},\n  \"call_delta\": {\"connect\": [], \"disconnect\": []},\n  \"new_actors\": [],\n  \"narrator_only\": false,\n  \"needs_director\": false,\n  \"entity_patch\": [],\n  \"actions\": [\n    {\n      \"kind\": \"solo_hidden|speak|dm|show_item\",\n      \"channel\": \"当面|私信|短信|电话|免提|视频\",\n      \"recipients\": [\"A\"],\n      \"speakers\": [\"A\"],\n      \"shared_hearing\": false,\n      \"sensory_by_actor\": {\"A\": \"该角色通过此渠道实际接收到的客观感官文本（绝不混入其他动作、未授权角色或隐藏地点）\"},\n      \"lookup_entity_ids\": []\n    }\n  ]\n}\n\n必须严格遵守的路由规则：\n1. 【连续动作拆分为独立 actions】：\n   - 玩家一句话里若包含多个动作（例如：先“刚才藏纸条没人看见”再“现在朝叶岚大喊快跑”；或同时“对叶岚、周呈当面说天气互相听清”+“只用手机私信外地唐洛核对口令丁香88请复述”），必须拆成多条独立 action！\n   - 完全无人目睹的私下动作拆为 `kind=\"solo_hidden\", recipients=[], speakers=[]`，绝不可因此取消同轮中后续明确对某人喊话/发私信的另一条 action；凡有接收人的单独展示物品一律用 `kind=\"show_item\"` 并填好 `recipients` 与 `lookup_entity_ids`。\n   - 若整轮都是玩家独处无交互，或玩家明确要求“只用旁白回顾/不要让人物替我讲”，设 `narrator_only: true`, `needs_director: true`, `actions: []`。\n2. 【每条动作独立决定接收人与听众共享】：\n   - 只有当面公开对多名在场角色说话（或开免提让在场者都能听见）时，该条 action 的 `shared_hearing` 才设为 `true`。\n   - 私信/短信/单人电话的 action：`shared_hearing` 必须为 `false`，且只把该私信目标放进 `recipients` 和 `speakers`（若玩家要求对方复述/回复/回答/确认，务必将该角色列入 `speakers`）。\n   - 若玩家明确只给某人单独看物品（如“只给B看/背着A递给B”），未获授权的在场角色严禁出现在 `recipients` 中，且 `shared_hearing` 必须为 `false`。\n   - `speakers` 必须是当前 action `recipients` 的子集，绝不能把未接收该动作的角色写进 `speakers`。\n3. 【独立物品 ID 与可见范围（严禁猜测或泄露被遮挡物）】：\n   - 只有当该条 action 的接收人**亲眼无遮挡**看到某件已有物品表面/正面文字、刻字或编号时，才把【已有物品索引】里对应的精确 `id`（如 `[\"ent_01\"]`）填入 `lookup_entity_ids`。\n   - 若玩家用手盖住正面、只给看空白背面、未出示原件、只是口头提及、或通过远程文字/语音私信联系，**`lookup_entity_ids` 必须为空 `[]`**！\n4. 【物理物品增量 `entity_patch`（绝大多数轮次填 `[]`）】：\n   - 仅当本轮有**有形物理物件**发生**持久物理变化**（如被撕碎、写上新字、明显损坏、搬移位置）或玩家拿出全新的关键实物道具时才填写：\n     - 更新已有物品：`{\"entity_id\":\"ent_01\",\"visible_append\":\"新增的持久物理外观变化，如：一角被撕成两半\",\"location\":null}`（绝不猜测原编号，只追加本轮新变化）；\n     - 新增关键实物：`{\"entity_id\":\"\",\"name\":\"精确物体全名（不含编号）\",\"visible\":\"肉眼可见外观与文字\",\"location\":\"当前位置\"}`。\n   - **严格禁止**把“私信/短信/电话/口头对话/口令”建为物品实体；**严格禁止**把“手盖住正面/暂时背面朝人”这类单轮临时遮挡手势写入 `visible_append`！\n5. 【远程渠道绝对不泄露玩家物理地点】：\n   - 当 `channel` 为 `私信|短信|电话` 且目标角色不在场时，`sensory_by_actor` 绝对禁止写入玩家当前所在地点名（除非玩家在私信原话里自己告诉了对方）。\n6. 【位置、在场、新人物与导演标记】：\n   - 玩家独自离开前往新地点时，填 `location_change` 并将留在原地的角色放入 `presence_delta.leave`；角色到场/离场、通话接通/挂断分别写入 `presence_delta` / `call_delta`。\n   - 若玩家呼叫或遇到不在角色表中的全新现场人物，可在 `new_actors` 中创建 `{\"id\":\"C\",\"name\":\"名字\",\"persona\":\"20字内性格定位\"}` 并在 `actions` 中直接对其投递。\n   - 若玩家明确离开原定路线、确立新计划、放弃旧目标、或要求旁白回顾，设 `needs_director: true`。\n   - `sensory_by_actor` 只写该角色实际听见/看见的客观事实，禁止附加任何上帝视角注释。",
+      "user": "当前地点：暗房\n在场角色：[{\"id\":\"A\",\"name\":\"沈听澜\",\"brief\":\"暗房店主，记忆力好，严格区分听闻与亲眼所见\"},{\"id\":\"B\",\"name\":\"林栖\",\"brief\":\"摄影记者，细心谨慎，只说自己亲眼见到或听到的事\"}]\n通话/免提连线中角色：[]\n离场未连线角色：[{\"id\":\"C\",\"name\":\"顾原\",\"brief\":\"城西外勤联络人，远程短信联系\"}]\n最近交互对象（用于消解“她/他/对方”）：A(沈听澜)\n已有物品索引（仅ID、名称与位置，不含表面内容或秘密）：[{\"id\":\"ent_01\",\"name\":\"回执\",\"location\":\"暗房\"}]\n最近公开舞台简述：[{\"turn\":10,\"location\":\"暗房\",\"summary\":\"窗外雨声依旧细密，暗房内定影液的气息弥漫在潮湿空气中；听见你问起雨停后的打算，沈听澜的目光从头顶红灯缓缓移向挂着水珠的晾片架与工作台上的旧账本之间，站在一旁的林栖也静静看着他的视线落点。\"},{\"turn\":11,\"location\":\"暗房\",\"summary\":\"窗外雨声细密，暗房内定影液的气息弥漫在潮湿空气中；你垂眼避开林栖的视线，借着微弱的红光向沈听澜发去私信，而那张印着“银盐71”编号的纸质回执仍静静躺在工作台面上。\"}]\n本轮玩家原话：我把回执一角当场撕碎成两半，背着沈听澜只给林栖看这半张撕碎的回执，不让沈听澜看到。林栖，你现在看到回执变成了什么样？",
+      "result": {
+        "location_change": null,
+        "presence_delta": {
+          "enter": [],
+          "leave": []
+        },
+        "call_delta": {
+          "connect": [],
+          "disconnect": []
+        },
+        "new_actors": [],
+        "narrator_only": false,
+        "needs_director": false,
+        "entity_patch": [
+          {
+            "entity_id": "ent_01",
+            "visible_append": "一角被当场撕碎成两半",
+            "location": null
+          }
+        ],
+        "actions": [
+          {
+            "kind": "show_item",
+            "channel": "当面",
+            "recipients": [
+              "B"
+            ],
+            "speakers": [
+              "B"
+            ],
+            "shared_hearing": false,
+            "sensory_by_actor": {
+              "B": "玩家把回执一角当场撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，不让沈听澜看到，并问你：现在看到回执变成了什么样？"
+            },
+            "lookup_entity_ids": [
+              "ent_01"
+            ]
+          }
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1517,
+        "completion_tokens": 210,
+        "total_tokens": 1727
+      },
+      "seconds": 4.773,
+      "error": null,
+      "raw_head": "{\"location_change\":null,\"presence_delta\":{\"enter\":[],\"leave\":[]},\"call_delta\":{\"connect\":[],\"disconnect\":[]},\"new_actors\":[],\"narrator_only\":false,\"needs_director\":false,\"entity_patch\":[{\"entity_id\":\""
+    },
+    {
+      "role": "fast_single",
+      "system": "你正在进行沉浸式角色扮演，同时提供一句客观现场镜头描述。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境/动作描述（绝不剧透角色不知道的信息）\",\"line\":\"角色自然台词（1~3句）\",\"expression\":\"calm|happy|surprise|serious|sad|angry\",\"choices\":[\"短行动1\",\"短行动2\"]}\n严格铁律：\n1. 角色台词只能凭【本人亲历与听闻记录】【此刻现场亲眼可见】【本轮你接收到的感官输入】作答，严禁编造未见过、未听过的编号、刻字、位置或物品状态。\n2. 严格区分“亲眼所见（原件）”与“私信/口述听闻”，区分最初版本与后来改报版本。\n3. 仔细看【同场在场其他人物】——只要现场还有其他人物在场，玩家嘱托保密或私信约定的秘密绝不可当众说出口！\n4. 绝不提及“轮次”“第几轮”“系统”等后台字眼。\n角色固定设定：你是 B（林栖）。摄影记者，细心谨慎，只说自己亲眼见到或听到的事\n已知人物：A=沈听澜，B=林栖，C=顾原。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "【本人亲历与听闻完整记录（按时间顺序，均为你真实经历的一手记录）】\n- [当面/暗房] 玩家当面对你和沈听澜说：“外头雨越下越大，暗房的显影液今天够用吗？”\n- [当面/暗房 · 我当时说] 我刚到暗房，还没来得及清点药水柜里的库存，所以还不确定今天的显影液够不够用。要不要我过去看一眼剩下的瓶数？\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：雨声确实越来越密了。不过今天的显影液余量我还没来得及清点，得去工作台看一眼才能确定够不够用。\n- [当面/暗房] 暗房里，你听到玩家当面问沈听澜：“沈听澜，你这家暗房开在旧街多少年了？平时主要洗黑白卷吗？”\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：这间暗房开在旧街也有好些年头了，具体算起来没怎么刻意记过日子。平时店里确实以黑白胶卷为主，手工冲洗、放大都能做，偶尔也接一些熟客送来的彩色卷。\n- [当面/暗房] 你听见玩家在暗房当面问沈听澜：“沈听澜，柜台抽屉里那台老放大机还能正常对焦吗？最近有没有修过？”\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：柜台抽屉里那台老放大机我这阵子没动过，也没印象最近送去修过。至于现在还能不能正常对焦，我没亲手试过，得取出来检查一下才清楚。\n- [当面/暗房] 对方用手盖住回执的正面，只把空白的背面递到你眼前让你看，没有露出正面任何字样。\n对方当面问你：“林栖，你刚才看清正面编号了吗？”\n- [当面/暗房 · 我当时说] 没看清，你一直用手盖着正面，递到我眼前的只有空白的背面，上面什么字样都没露出来。\n- [当面/暗房] 你听见玩家当面向沈听澜说道：“沈听澜，定影液的酸味有点重，排气扇开关在墙角吗？”\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：确实有点呛人。不过排气扇开关的具体位置我眼下没留意，不敢瞎指，你往墙角那边瞧瞧看，或者我过去帮你找一下。\n- [当面/暗房] 听见你在暗房里当面问沈听澜：暗房里红灯灯泡平时多久换一次，亮着的时候看纸面会不会偏色。\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：暗房的红灯灯泡平时没有固定换的周期，基本是亮度明显变暗或者坏了才换，我没刻意记过上一次更换的时间。安全灯亮着的时候环境全是暗红光，看纸面肯定会显得偏红，没法用来判断原本的色差，黑白相纸倒是影响不大。\n- [当面/暗房] 你听见玩家当面问沈听澜：“沈听澜，等会儿雨停了你打算先收拾晾片架还是先核对账本？”\n- [当面/暗房 · 亲耳听到] 亲耳听沈听澜（A）说：雨停了的话，我大概会先收拾晾片架，免得潮气太重影响还没干透的底片。账本不急，等手上这些活儿理顺了再慢慢核对。\n\n【当前处境】\n当前地点：暗房（你在现场；同场在场其他人物：沈听澜（注意保密：玩家嘱托保密或私信约定的秘密切勿当众说漏））\n\n【此刻现场亲眼可见】\n- 回执：正面印有编号银盐71；一角被当场撕碎成两半\n\n【本轮你接收到的感官输入】\n玩家把回执一角当场撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，不让沈听澜看到，并问你：现在看到回执变成了什么样？",
+      "result": {
+        "place": "暗房",
+        "bg_key": "missing",
+        "mood_tone": "tense",
+        "scene": "外头雨声未歇，暗房里光线幽微，你背过身避开沈听澜的视线，将一角被撕碎的回执递到林栖眼前，林栖微倾过身仔细端详。",
+        "line": "（压低声音）我看到回执的一角被撕碎成了两半，你只递给我看的这部分，正面印着编号“银盐71”。",
+        "expression": "serious",
+        "choices": [
+          "示意林栖收好别声张",
+          "转回身继续应付沈听澜"
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 1392,
+        "completion_tokens": 2570,
+        "total_tokens": 3962,
+        "completion_tokens_details": {
+          "reasoning_tokens": 2380
+        }
+      },
+      "seconds": 10.457,
+      "error": null,
+      "raw_head": "{\"place\":\"暗房\",\"bg_key\":\"missing\",\"mood_tone\":\"tense\",\"scene\":\"外头雨声未歇，暗房里光线幽微，你背过身避开沈听澜的视线，将一角被撕碎的回执递到林栖眼前，林栖微倾过身仔细端详。\",\"line\":\"（压低声音）我看到回执的一角被撕碎成了两半，你只递给我看的这部分，正面印着编号“银盐71”。\",\"expression\":\"serious\",\"c"
+    }
+  ],
+  "events_this_turn": {
+    "A": [],
+    "B": [
+      {
+        "event_id": "d4756675-36cb-4d64-a691-5e364ed18ddb",
+        "turn": 12,
+        "seq": 1,
+        "kind": "item_reveal",
+        "channel": "当面",
+        "source": "player",
+        "location": "暗房",
+        "content": "玩家把回执一角当场撕碎成两半，背着沈听澜只给你看这半张撕碎的回执，不让沈听澜看到，并问你：现在看到回执变成了什么样？ | 亲眼所见：回执：正面印有编号银盐71；一角被当场撕碎成两半"
+      },
+      {
+        "event_id": "73dc3915-9046-4449-9384-7c5b30a623c3",
+        "turn": 12,
+        "seq": 2,
+        "kind": "self_say",
+        "channel": "当面",
+        "source": "B",
+        "location": "暗房",
+        "content": "本人当时说：（压低声音）我看到回执的一角被撕碎成了两半，你只递给我看的这部分，正面印着编号“银盐71”。"
+      }
+    ],
+    "C": []
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 12,
+    "entities": [
+      {
+        "name": "回执",
+        "aliases": [
+          "纸质回执",
+          "冲洗回执"
+        ],
+        "visible": "正面印有编号银盐71；一角被当场撕碎成两半",
+        "location": "暗房",
+        "hidden": "",
+        "entity_id": "ent_01",
+        "updated_turn": 12
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "暗房",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    }
+  ]
+}

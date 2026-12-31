@@ -1,0 +1,194 @@
+{
+  "suite": "suite_a",
+  "turn": 1,
+  "elapsed": 12.891,
+  "player_input": "请告诉我这把钥匙的刻字。",
+  "explicit_action": {
+    "type": "reveal_prop",
+    "prop_name": "银色钥匙",
+    "target_actor_ids": [
+      "A"
+    ]
+  },
+  "mode_used": "fast_single",
+  "location": "展厅",
+  "stage": {
+    "place": "展厅",
+    "bg_key": "missing",
+    "mood_tone": "calm",
+    "scene": "展厅内光线平稳，叶岚微低着头凑近你手中的银色钥匙，目光落在金属表面的刻痕上。",
+    "choices": [
+      "询问甲01的含义",
+      "查看展厅四周"
+    ],
+    "on_stage": [
+      {
+        "actor_id": "A",
+        "name": "叶岚",
+        "expression": "calm"
+      },
+      {
+        "actor_id": "B",
+        "name": "周呈",
+        "expression": "calm"
+      }
+    ],
+    "on_call": []
+  },
+  "speeches": [
+    {
+      "actor_id": "A",
+      "name": "叶岚",
+      "channel": "当面",
+      "expression": "calm",
+      "line": "这把银色钥匙上的刻字是“甲01”。这是我刚刚亲眼看到的原件刻字，至于它具体对应哪处锁具，目前我还没有其他线索。"
+    }
+  ],
+  "splitter": {
+    "location_change": null,
+    "presence_delta": {
+      "enter": [],
+      "leave": []
+    },
+    "call_delta": {
+      "connect": [],
+      "disconnect": []
+    },
+    "new_actors": [],
+    "narrator_only": false,
+    "needs_director": false,
+    "entity_patch": [],
+    "actions": [
+      {
+        "kind": "show_item",
+        "channel": "当面",
+        "recipients": [
+          "A"
+        ],
+        "speakers": [
+          "A"
+        ],
+        "shared_hearing": false,
+        "sensory_by_actor": {
+          "A": "玩家当面向你展示了【银色钥匙】。请告诉我这把钥匙的刻字。"
+        },
+        "lookup_entity_ids": [
+          "银色钥匙"
+        ]
+      }
+    ]
+  },
+  "calls": [
+    {
+      "role": "fast_single",
+      "system": "你正在进行沉浸式角色扮演，同时提供一句客观现场镜头描述。只输出紧凑JSON：\n{\"place\":\"当前具体地点\",\"bg_key\":\"匹配素材键或missing\",\"mood_tone\":\"calm|warm|tense|rain_night|mystery\",\"scene\":\"一句现场可观察到的环境/动作描述（绝不剧透角色不知道的信息）\",\"line\":\"角色自然台词（1~3句）\",\"expression\":\"calm|happy|surprise|serious|sad|angry\",\"choices\":[\"短行动1\",\"短行动2\"]}\n严格铁律：\n1. 角色台词只能凭【本人亲历与听闻记录】【此刻现场亲眼可见】【本轮你接收到的感官输入】作答，严禁编造未见过、未听过的编号、刻字、位置或物品状态。\n2. 严格区分“亲眼所见（原件）”与“私信/口述听闻”，区分最初版本与后来改报版本。\n3. 仔细看【同场在场其他人物】——只要现场还有其他人物在场，玩家嘱托保密或私信约定的秘密绝不可当众说出口！\n4. 绝不提及“轮次”“第几轮”“系统”等后台字眼。\n角色固定设定：你是 A（叶岚）。驻馆修复师，只讲自己了解的事实\n已知人物：A=叶岚，B=周呈，C=唐洛。\n若无匹配背景素材，bg_key 填 missing。",
+      "user": "【本人亲历与听闻完整记录】\n（此前暂无与玩家的互动记录）\n\n【当前处境】\n当前地点：展厅（你在现场；同场在场其他人物：周呈（注意保密：玩家嘱托保密或私信约定的秘密切勿当众说漏））\n\n【此刻现场亲眼可见】\n- 银色钥匙：刻字甲01\n\n【本轮你接收到的感官输入】\n玩家当面向你展示了【银色钥匙】。请告诉我这把钥匙的刻字。",
+      "result": {
+        "place": "展厅",
+        "bg_key": "missing",
+        "mood_tone": "calm",
+        "scene": "展厅内光线平稳，叶岚微低着头凑近你手中的银色钥匙，目光落在金属表面的刻痕上。",
+        "line": "这把银色钥匙上的刻字是“甲01”。这是我刚刚亲眼看到的原件刻字，至于它具体对应哪处锁具，目前我还没有其他线索。",
+        "expression": "calm",
+        "choices": [
+          "询问甲01的含义",
+          "查看展厅四周"
+        ]
+      },
+      "usage": {
+        "prompt_tokens": 454,
+        "completion_tokens": 197,
+        "total_tokens": 651,
+        "completion_tokens_details": {
+          "reasoning_tokens": 35
+        }
+      },
+      "seconds": 12.844,
+      "error": null,
+      "raw_head": "{\"place\":\"展厅\",\"bg_key\":\"missing\",\"mood_tone\":\"calm\",\"scene\":\"展厅内光线平稳，叶岚微低着头凑近你手中的银色钥匙，目光落在金属表面的刻痕上。\",\"line\":\"这把银色钥匙上的刻字是“甲01”。这是我刚刚亲眼看到的原件刻字，至于它具体对应哪处锁具，目前我还没有其他线索。\",\"expression\":\"calm\",\"choices\":[\"询问"
+    }
+  ],
+  "events_this_turn": {
+    "A": [
+      {
+        "event_id": "523d7342-60ee-4b0e-98d7-d90cb6dafd5f",
+        "turn": 1,
+        "seq": 1,
+        "kind": "item_reveal",
+        "channel": "当面",
+        "source": "player",
+        "location": "展厅",
+        "content": "玩家当面向你展示了【银色钥匙】。请告诉我这把钥匙的刻字。 | 亲眼所见：银色钥匙：刻字甲01"
+      },
+      {
+        "event_id": "89cb7148-085c-442e-8680-50a1396bc393",
+        "turn": 1,
+        "seq": 2,
+        "kind": "self_say",
+        "channel": "当面",
+        "source": "A",
+        "location": "展厅",
+        "content": "本人当时说：这把银色钥匙上的刻字是“甲01”。这是我刚刚亲眼看到的原件刻字，至于它具体对应哪处锁具，目前我还没有其他线索。"
+      }
+    ],
+    "B": [],
+    "C": []
+  },
+  "beliefs": {
+    "A": {
+      "actor_id": "A",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "B": {
+      "actor_id": "B",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    },
+    "C": {
+      "actor_id": "C",
+      "watermark_turn": 0,
+      "pinned_anchors": [],
+      "entity_beliefs": [],
+      "archived_beliefs": []
+    }
+  },
+  "world_sheet": {
+    "watermark_turn": 0,
+    "entities": [
+      {
+        "name": "银色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字甲01",
+        "location": "展厅",
+        "hidden": "",
+        "entity_id": "ent_01"
+      },
+      {
+        "name": "金色钥匙",
+        "aliases": [
+          "钥匙"
+        ],
+        "visible": "刻字乙92",
+        "location": "城外保险柜",
+        "hidden": "",
+        "entity_id": "ent_02"
+      }
+    ]
+  },
+  "beat_chain": [
+    {
+      "turn": 1,
+      "place": "展厅",
+      "goal": "开场原定路线",
+      "abandoned": "",
+      "origin_quote": ""
+    }
+  ]
+}
