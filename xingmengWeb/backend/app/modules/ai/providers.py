@@ -3,11 +3,11 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from functools import lru_cache
-from threading import Lock
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
+from functools import lru_cache
+from threading import Lock
 from typing import Any
 
 import httpx
@@ -476,7 +476,8 @@ class GeminiNativeAdapter(BaseLlmAdapter):
         extra_body: dict[str, Any] | None = None,
     ) -> AsyncIterator[LlmStreamEvent]:
         base = config.base_url.rstrip("/")
-        url = f"{base}/models/{config.upstream_model}:streamGenerateContent?alt=sse&key={config.api_key}"
+        url = f"{base}/models/{config.upstream_model}:streamGenerateContent?alt=sse"
+        headers = {"Content-Type": "application/json", **(config.extra_headers or {}), "x-goog-api-key": config.api_key}
         sys_parts = [m["content"] for m in messages if m.get("role") == "system"]
         contents = [
             {
@@ -501,7 +502,7 @@ class GeminiNativeAdapter(BaseLlmAdapter):
             follow_redirects=False,
             trust_env=not _is_loopback_url(url),
         ) as client:
-            async with client.stream("POST", url, headers={"Content-Type": "application/json", **(config.extra_headers or {})}, json=payload) as resp:
+            async with client.stream("POST", url, headers=headers, json=payload) as resp:
                 if resp.status_code >= 400:
                     if config.lite_timing is not None:
                         yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE",
@@ -532,13 +533,20 @@ class GeminiNativeAdapter(BaseLlmAdapter):
                                 return
                             finished = True
                         for part in (cand.get("content") or {}).get("parts") or []:
-                            if part.get("text"):
+                            if part.get("text") and not part.get("thought"):
                                 yield LlmStreamEvent(kind="text_delta", text=str(part["text"]))
                     um = chunk.get("usageMetadata")
                     if isinstance(um, dict):
                         usage.input_tokens = int(um.get("promptTokenCount") or usage.input_tokens)
                         usage.cached_input_tokens = int(um.get("cachedContentTokenCount") or usage.cached_input_tokens)
-                        usage.output_tokens = int(um.get("candidatesTokenCount") or usage.output_tokens)
+                        # Some gateways include thought tokens in the candidate count.
+                        # Only add separately when the reported total confirms it.
+                        usage.reported_completion = int(um.get("candidatesTokenCount") or usage.reported_completion or 0)
+                        usage.reasoning_tokens = int(um.get("thoughtsTokenCount") or usage.reasoning_tokens)
+                        usage.reported_total = int(um.get("totalTokenCount") or usage.reported_total or 0) or None
+                        usage.output_tokens = usage.reported_completion
+                        if usage.reported_total == usage.input_tokens + usage.output_tokens + usage.reasoning_tokens:
+                            usage.output_tokens += usage.reasoning_tokens
         if config.lite_timing is not None and not finished:
             yield _interrupted()
             return

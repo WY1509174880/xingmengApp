@@ -238,8 +238,8 @@ onMounted(() => {
           <p style="margin: 0 0 16px; font-size: 13.5px">普通玩家直接使用官方星尘直连，零配置开玩；高阶玩家可填写自有接口（0 星尘消耗）。</p>
           <div v-for="m in appStore.models" :key="m.model_key" class="model-tier">
             <div>
-              <b>{{ m.display_name }} <small style="color: var(--blue)">{{ m.model_key }}</small></b>
-              <small>用途：{{ m.purpose }} · 上下文 {{ Math.round((m.context_window || 65536) / 1024) }}K</small>
+              <b>{{ m.display_name }} <small style="color: var(--blue)">{{ m.provider_name || '自带 API' }}</small></b>
+              <small>主扮演 · 上下文 {{ Math.round((m.context_window || 65536) / 1024) }}K</small>
             </div>
             <span class="rate-pill">{{ m.price_output_per_1k }} 星尘 / 1K 输出</span>
           </div>

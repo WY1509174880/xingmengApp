@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ModelPicker from '../components/ModelPicker.vue'
 import { sessionPath, availableModels } from "../stores/app"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -25,7 +26,6 @@ const quickMsg = ref('')
 const starting = ref(false)
 const commentDrawerOpen = ref(false)
 const modDrawerOpen = ref(false)
-const modelModalOpen = ref(false)
 
 // Fallback opening form (when card has no custom opening_html)
 const {rendered,pending,scripts}=useStDisplay(()=>card.value,()=>{
@@ -79,11 +79,6 @@ const stageHeaderTitle = computed(() => {
 const ratingDist=computed(()=>total.value?[5,4,3,2,1].map(k=>Math.round((counts.value[k]||0)*100/total.value)):[])
 const hotComments = computed(() => [...comments.value].slice(0, 2))
 const chatModels = computed(availableModels)
-const activeModelLabel = computed(() => {
-  const m = chatModels.value.find((x) => x.model_key === selectedModel.value)
-  return m?.display_name || selectedModel.value || '系统默认模型'
-})
-
 async function loadCard() {
   if (!cardId.value) return
   loading.value = true
@@ -367,7 +362,7 @@ watch(cardId, loadCard)
       <div class="stage-cols">
         <div class="stage-dock">
           <div class="dock-chips">
-            <button class="dock-chip model-chip" @click="modelModalOpen = true"><i></i>{{ activeModelLabel }} ▾</button>
+            <ModelPicker v-model="selectedModel" :disabled="starting" />
             <button class="dock-chip" @click="commentDrawerOpen = true">评论区 ({{ comments.length }})</button>
             <button class="dock-chip" @click="modDrawerOpen = true">MOD广场</button>
           </div>
@@ -381,29 +376,6 @@ watch(cardId, loadCard)
               {{ starting ? '启动中…' : '开始对话' }}
             </button>
           </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Model Picker Modal -->
-    <div v-if="modelModalOpen" class="xm-modal-mask" @click.self="modelModalOpen = false">
-      <div class="xm-modal-box">
-        <div class="flex dialoghead">
-          <h2>选择对话模型</h2>
-          <button class="circle push" @click="modelModalOpen = false">✕</button>
-        </div>
-        <div style="display: grid; gap: 8px">
-          <button
-            v-for="m in chatModels"
-            :key="m.model_key"
-            :class="['soft', selectedModel === m.model_key ? 'on' : '']"
-            style="display: flex; justify-content: space-between; width: 100%; padding: 12px 14px"
-            @click="selectedModel = m.model_key; modelModalOpen = false"
-          >
-            <span><b>{{ m.display_name }}</b> <small style="opacity: 0.7">({{ Math.round((m.context_window || 65536) / 1024) }}K)</small></span>
-            <span class="rate-pill">{{ m.price_output_per_1k }} 星尘/1K</span>
-          </button>
-          <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">暂未获取可选模型，将使用系统默认模型。</p>
         </div>
       </div>
     </div>

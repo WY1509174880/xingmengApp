@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ModelPicker from '../components/ModelPicker.vue'
 import { sessionPath, availableModels } from "../stores/app"
 import { useConfirmAction } from '../confirmAction'
 const ask=useConfirmAction()
@@ -132,7 +133,7 @@ const visibleTurns = computed(() => turns.value.map(t=>{
   return page && t.raw_content===page.original ? {...t,raw_content:page.content} : t
 }))
 const stRows=computed(()=>historyRows(turns.value))
-const stSnapshot=computed(()=>({rows:stRows.value,model:selectedModel.value||session.value?.model_key||'',generating:streaming.value}))
+const stSnapshot=computed(()=>({rows:stRows.value,model:selectedModel.value||session.value?.model_key||'',generating:streaming.value || savingModel.value}))
 const stHost=computed(()=>{
   const activeScope=scope.value
   return createHost(()=>scope.value===activeScope?session.value:null,()=>stSnapshot.value,
@@ -495,7 +496,6 @@ const filteredWorldbook = computed(() => {
 const starMapOpen = ref(false)
 const storyBookOpen = ref(false)
 const modDrawerOpen = ref(false)
-const modelModalOpen = ref(false)
 
 // Styled Action Modals (ZERO window.prompt / confirm)
 const editModal = ref<{ turn: any; text: string } | null>(null)
@@ -555,7 +555,24 @@ const sessionActionBusy = ref(false)
 // The public /models endpoint already filters to chat and can omit purpose.
 const chatModels = computed(availableModels)
 const activeModelObj = computed(() => chatModels.value.find((m) => m.model_key === selectedModel.value))
-const activeModelLabel = computed(() => activeModelObj.value?.display_name || selectedModel.value || '系统默认模型')
+const savingModel = ref(false)
+async function changeModel(key: string) {
+  const active = session.value
+  if (!active || savingModel.value || streaming.value || loading.value || stageBusy.value) return
+  savingModel.value = true
+  try {
+    const saved = await api.patchSession(active.id, { model_key: key })
+    if (sessionId.value !== active.id || session.value?.id !== active.id) return
+    if (saved.model_key !== key) throw new Error('服务端未确认所选模型')
+    selectedModel.value = session.value.model_key = key
+    syncSession()
+    showToast('主扮演模型已切换至 ' + (activeModelObj.value?.display_name || key))
+  } catch (e: any) {
+    if (sessionId.value === active.id) showToast('切换失败，已保留原模型。' + (e.message || '请稍后重试'))
+  } finally {
+    savingModel.value = false
+  }
+}
 const reportedWindow = ref(0)
 watch([scope,selectedModel],()=>{
   reportedWindow.value=0
@@ -712,6 +729,7 @@ async function reconcileLite(sendingScope:string, id?:string, revision?:number) 
 
 async function sendMessage(overrideText?: string, stage_action?: Record<string, unknown>,isolated=false,context='') {
   const text = (overrideText ?? inputText.value).trim()
+  if (savingModel.value) return showToast('正在切换模型，请稍候')
   if (!text || !session.value || streaming.value || loading.value) return
   cardHint.value=''
   const sendingScope=scope.value
@@ -884,6 +902,7 @@ async function confirmEdit() {
 }
 
 async function confirmRewrite() {
+  if (savingModel.value) return showToast('正在切换模型，请稍候')
   if (!rewriteModal.value || !session.value || streaming.value) return
   const { turn, instruction } = rewriteModal.value
   const sendingScope=scope.value
@@ -1142,7 +1161,6 @@ function onKeyDown(e: KeyboardEvent) {
   if (forkModal.value) { forkModal.value = null; return }
   if (rewriteModal.value) { rewriteModal.value = null; return }
   if (sessionActionModal.value && !sessionActionBusy.value) { sessionActionModal.value = null; return }
-  if (modelModalOpen.value) { modelModalOpen.value = false; return }
   if (editModal.value && !editBusy.value) { closeEdit(false); return }
 }
 
@@ -1365,7 +1383,8 @@ onBeforeUnmount(() => {
         <button class="xm-history" v-if="!follow && turns.length>1" @click="follow=true;scrollBottom()">回到最新消息 ↓</button>
         <div class="xm-chat-dock">
           <div class="dock-chips">
-            <button class="dock-chip model-chip" @click="modelModalOpen = true"><i></i>{{ activeModelLabel }} ▾</button>
+            <ModelPicker :model-value="selectedModel" :disabled="loading || streaming || stageBusy || !session"
+              :saving="savingModel" @update:model-value="changeModel" />
             <button v-if="card" class="dock-chip" @click="router.push(`/card/${card.id}`)">评论区</button>
             <button class="dock-chip" @click="modDrawerOpen = true">演出与 MOD</button>
             <span class="push" style="font-size: 12px; color: #9ab0d4">
@@ -1380,7 +1399,7 @@ onBeforeUnmount(() => {
               @keydown="enter"
             />
             <button v-if="streaming" class="soft" @click="stopStream">停止</button>
-            <button v-else class="xm-send-gold" :disabled="!inputText.trim()" @click="sendMessage()">➤ 发送</button>
+            <button v-else class="xm-send-gold" :disabled="savingModel || !inputText.trim()" @click="sendMessage()">➤ 发送</button>
           </div>
         </div>
       </section>
@@ -1529,28 +1548,6 @@ onBeforeUnmount(() => {
           <figcaption v-if="preview.caption">{{preview.caption}}</figcaption>
         </template>
       </dialog>
-      <div v-if="modelModalOpen" class="xm-modal-mask" @click.self="modelModalOpen = false">
-        <div class="xm-modal-box">
-          <div class="flex dialoghead">
-            <h2>切换对话模型</h2>
-            <button class="circle push" @click="modelModalOpen = false">✕</button>
-          </div>
-          <div style="display: grid; gap: 8px">
-            <button
-              v-for="m in chatModels"
-              :key="m.model_key"
-              :class="['soft', selectedModel === m.model_key ? 'on' : '']"
-              style="display: flex; justify-content: space-between; width: 100%; padding: 12px 14px"
-              @click="selectedModel = m.model_key; modelModalOpen = false"
-            >
-              <span><b>{{ m.display_name }}</b> <small style="opacity: 0.7">({{ Math.round((m.context_window || 65536) / 1024) }}K)</small></span>
-              <span class="rate-pill">{{ m.price_output_per_1k }} 星尘/1K</span>
-            </button>
-            <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">暂未获取可选模型，将使用系统默认模型。</p>
-          </div>
-        </div>
-      </div>
-
       <!-- Styled Modals -->
       <div v-if="editModal" class="xm-modal-mask" @click.self="closeEdit()">
         <div class="xm-modal-box">

@@ -454,6 +454,8 @@ async def health_check_llm_provider(
     url = f"{prov.base_url.rstrip('/')}/models"
     key = decrypt_secret(prov.api_key_encrypted)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
+    if key and prov.provider_type == "gemini_native":
+        headers = {"x-goog-api-key": key}
     t0 = time.perf_counter()
     try:
         async with httpx.AsyncClient(timeout=5.0, trust_env=not _is_loopback_url(url)) as client:
