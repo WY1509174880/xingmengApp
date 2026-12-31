@@ -184,6 +184,19 @@ async def test_epistemic_isolation_jit_lookup_wal_and_branch_fork(theater_db_ses
                         ],
                     },
                 )
+            if "靛蓝色货车" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": None,
+                        "presence_delta": {"enter": [], "leave": []},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": True,
+                        "needs_director": True,
+                        "actions": [],
+                    },
+                )
             return LlmJsonCallResult(
                 role=role,
                 result={
@@ -404,3 +417,359 @@ async def test_theater_http_api_and_sse_endpoints(client: httpx.AsyncClient, mon
     turns_resp = await client.get(f"/api/v1/theater/sessions/{sid}/turns", headers=headers_a)
     assert turns_resp.status_code == 200
     assert len(turns_resp.json()["items"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_p0_p1_zero_truncation_alias_isolation_remote_location_hearing_occlusion_and_shout(theater_db_session):
+    """Strict 4-layer P0+P1 regression covering all 7 issues surfaced in the 363-turn adversarial audit:
+      1. `merge_belief_sheet` NEVER truncates new evidence ('银盐71' after >80-char old history!)
+      2. `lookup_visible_entities` & `merge_world_entities` NEVER confuse '银色钥匙' and '金色钥匙' via shared alias '钥匙'
+      3. Solo move to '西岸无人仓库' + remote DM to C NEVER leaks location in C's prompt OR inbox event!
+      4. Mixed turn (A+B face-to-face + C remote DM) NEVER writes A/B dialogue into C's inbox AND still lets C reply!
+      5. Exclusive show ('只给B看撕碎的回执') strips bystander '旁听' and blocks `shared_hearing` to A!
+      6. Occluded show ('手盖住回执，只露空白背面') NEVER runs visual lookup or writes front code into inbox!
+      7. Past solitude + current shout ('刚才藏纸条没人看见，现在我朝叶岚大喊：快跑！') NEVER cancels A's speech!
+    """
+    import ast
+    from pathlib import Path
+    from app.modules.theater import prompts as theater_prompts
+    from app.modules.theater.engine import lookup_visible_entities
+
+    # --- Check 0: ZERO semantic regexes in prompts.py (no `re` module imported at all!) ---
+    prompts_tree = ast.parse(Path(theater_prompts.__file__).read_text("utf-8"))
+    imported_mods = {
+        alias.name
+        for node in ast.walk(prompts_tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    } | {
+        node.module
+        for node in ast.walk(prompts_tree)
+        if isinstance(node, ast.ImportFrom) and node.module
+    }
+    assert "re" not in imported_mods
+
+    # --- Check 1: Zero truncation on `merge_belief_sheet` (reproducing R/m093 '银盐71' case!) ---
+    long_old_hist = "轮9私信山竹52（嘱保密），轮28电话复述过山竹52，轮58私信又改报冬橘32且强调不要对外说出纸面还没见过"
+    assert len(long_old_hist) > 40
+    sheet = {
+        "actor_id": "B",
+        "watermark_turn": 92,
+        "pinned_anchors": [],
+        "entity_beliefs": [
+            {
+                "topic": "回执",
+                "level": "听闻",
+                "current": "私信冬橘32",
+                "first_record": "第9轮[听闻]：最初私信山竹52",
+                "history_note": long_old_hist,
+                "last_turn": 58,
+            }
+        ],
+        "archived_beliefs": [],
+    }
+    merged_sheet = merge_belief_sheet(
+        sheet,
+        {
+            "upsert_beliefs": [
+                {
+                    "topic": "回执",
+                    "level": "亲见+矛盾听闻",
+                    "current": "暗房亲眼见回执正面印「银盐71」",
+                    "evidence_add": [
+                        {"turn": 75, "level": "亲见", "source": "当面亲见", "content": "暗房亲眼见回执正面印「银盐71」"}
+                    ],
+                    "history_note": "轮75暗房亲眼看清回执正面印「银盐71」",
+                    "last_turn": 93,
+                }
+            ]
+        },
+        93,
+    )
+    b_item = merged_sheet["entity_beliefs"][0]
+    assert "山竹52" in b_item["first_record"]
+    assert "银盐71" in b_item["direct_seen"]
+    assert any("银盐71" in e["content"] for e in b_item["evidence_log"])
+    assert "银盐71" in b_item["history_note"]
+
+    # Distinct topics MUST NOT merge via loose substring!
+    merged_sheet = merge_belief_sheet(
+        merged_sheet,
+        {"upsert_beliefs": [{"topic": "银色钥匙", "level": "亲见", "current": "甲01", "last_turn": 94}]},
+        94,
+    )
+    merged_sheet = merge_belief_sheet(
+        merged_sheet,
+        {"upsert_beliefs": [{"topic": "钥匙", "level": "听闻", "current": "未知", "last_turn": 95}]},
+        95,
+    )
+    assert len(merged_sheet["entity_beliefs"]) == 3
+
+    # --- Check 2: Independent entity_id (ent_01 vs ent_02) NEVER confuses '银色钥匙' and '金色钥匙'! ---
+    ents = [
+        {"name": "银色钥匙", "aliases": ["钥匙"], "location": "展厅", "visible": "刻字甲01"},
+        {"name": "金色钥匙", "aliases": ["钥匙"], "location": "城外保险柜", "visible": "刻字乙92"},
+    ]
+    ents_merged = merge_world_entities(
+        [ents[0]],
+        [{"name": "金色钥匙", "aliases": ["钥匙"], "location": "城外保险柜", "visible": "刻字乙92"}],
+    )
+    assert len(ents_merged) == 2
+    assert ents_merged[0]["entity_id"] == "ent_01"
+    assert ents_merged[1]["entity_id"] == "ent_02"
+    vis_hits = lookup_visible_entities(ents_merged, ["ent_01"], current_location="展厅")
+    assert vis_hits == ["银色钥匙：刻字甲01"]
+    assert all("乙92" not in h for h in vis_hits)
+    # Ambiguous generic alias '钥匙' is NEVER fuzzily resolved!
+    assert lookup_visible_entities(ents_merged, ["钥匙"], current_location="展厅") == []
+
+    # --- Checks 3, 4, 5, 6, 7 End-to-End 4-Layer Action-Scoped Engine Verification ---
+    sess, branch = await create_theater_session(
+        theater_db_session,
+        owner_user_id=uuid.uuid4(),
+        title="P0隔离全检测试",
+        world_public="闭馆后的博物馆。",
+        location="展厅",
+        actors=[
+            {"id": "A", "name": "叶岚", "persona": "修复师", "present": True},
+            {"id": "B", "name": "周呈", "persona": "策展人", "present": True},
+            {"id": "C", "name": "唐洛", "persona": "外地联络员", "present": False},
+        ],
+        initial_entities=[
+            {"name": "银色钥匙", "aliases": ["钥匙"], "location": "展厅", "visible": "刻字甲01"},
+            {"name": "金色钥匙", "aliases": ["钥匙"], "location": "城外保险柜", "visible": "刻字乙92"},
+            {"name": "回执", "aliases": ["撕碎的回执"], "location": "展厅", "visible": "正面印有编号云笺73"},
+        ],
+    )
+    await theater_db_session.commit()
+
+    captured_prompts: dict[str, list[str]] = {}
+
+    async def scripted_caller(role: str, system: str, user: str, max_tokens: int, temperature: float) -> LlmJsonCallResult:
+        captured_prompts.setdefault(role, []).append(system + "\n" + user)
+        if role == "splitter":
+            assert '"id":"ent_01"' in user and '"id":"ent_02"' in user and '"id":"ent_03"' in user
+            if "大喊" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": None,
+                        "presence_delta": {"enter": [], "leave": []},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": False,
+                        "needs_director": False,
+                        "actions": [
+                            {"kind": "private_action", "channel": "当面", "recipients": [], "speakers": [], "shared_hearing": False, "sensory_by_actor": {}, "lookup_entity_ids": []},
+                            {"kind": "speak", "channel": "当面", "recipients": ["A"], "speakers": ["A"], "shared_hearing": False, "sensory_by_actor": {"A": "玩家朝你大喊快跑"}, "lookup_entity_ids": []},
+                        ],
+                    },
+                )
+            if "同时我只用手机私信外地的唐洛" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": None,
+                        "presence_delta": {"enter": [], "leave": []},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": False,
+                        "needs_director": False,
+                        "actions": [
+                            {
+                                "kind": "speak",
+                                "channel": "当面",
+                                "recipients": ["A", "B"],
+                                "speakers": ["A", "B"],
+                                "shared_hearing": True,
+                                "sensory_by_actor": {"A": "玩家让你们各自说天气", "B": "玩家让你们各自说天气"},
+                                "lookup_entity_ids": [],
+                            },
+                            {
+                                "kind": "dm",
+                                "channel": "私信",
+                                "recipients": ["C"],
+                                "speakers": ["C"],
+                                "shared_hearing": False,
+                                "sensory_by_actor": {"C": "核对口令丁香88，请在私信中复述一次。"},
+                                "lookup_entity_ids": [],
+                            },
+                        ],
+                    },
+                )
+            if "只给周呈看撕碎的回执" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": None,
+                        "presence_delta": {"enter": [], "leave": []},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": False,
+                        "needs_director": False,
+                        "actions": [
+                            {
+                                "kind": "show_item",
+                                "channel": "当面",
+                                "recipients": ["B"],
+                                "speakers": ["B"],
+                                "shared_hearing": False,
+                                "sensory_by_actor": {"B": "玩家只给你看撕碎的回执"},
+                                "lookup_entity_ids": ["ent_03"],
+                            }
+                        ],
+                    },
+                )
+            if "手盖住回执" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": None,
+                        "presence_delta": {"enter": [], "leave": []},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": False,
+                        "needs_director": False,
+                        "actions": [
+                            {
+                                "kind": "show_item",
+                                "channel": "当面",
+                                "recipients": ["B"],
+                                "speakers": ["B"],
+                                "shared_hearing": False,
+                                "sensory_by_actor": {"B": "玩家手盖住回执只露空白背面"},
+                                "lookup_entity_ids": [],
+                            }
+                        ],
+                    },
+                )
+            if "西岸无人仓库" in user:
+                return LlmJsonCallResult(
+                    role=role,
+                    result={
+                        "location_change": "西岸无人仓库",
+                        "presence_delta": {"enter": [], "leave": ["A", "B"]},
+                        "call_delta": {"connect": [], "disconnect": []},
+                        "new_actors": [],
+                        "narrator_only": True,
+                        "needs_director": True,
+                        "actions": [],
+                    },
+                )
+            return LlmJsonCallResult(role=role, result={})
+        if role == "director":
+            return LlmJsonCallResult(role=role, result={"place": "展厅", "bg_key": "missing", "mood_tone": "calm", "scene": "场景推进。", "choices": []})
+        if role == "fast_single":
+            return LlmJsonCallResult(role=role, result={"place": "展厅", "bg_key": "missing", "mood_tone": "calm", "scene": "现场回应。", "line": "我只看到了该看的部分。", "expression": "calm", "choices": []})
+        if role == "actor:A":
+            return LlmJsonCallResult(role=role, result={"line": "A说：展厅外头阴天。", "expression": "calm"})
+        if role == "actor:B":
+            return LlmJsonCallResult(role=role, result={"line": "B说：风很凉要下雨。", "expression": "calm"})
+        if role == "actor:C":
+            return LlmJsonCallResult(role=role, result={"line": "C私信复述：丁香88。我不知道你在哪。", "expression": "calm"})
+        return LlmJsonCallResult(role=role, result={})
+
+    # Turn 1: Shout after mentioning prior solitude -> A MUST speak!
+    r1 = await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="刚才我藏起纸条时没人看见，现在我朝叶岚大喊：“快跑！”",
+        caller=scripted_caller,
+        consolidate_mode="deferred",
+    )
+    assert len(r1["speeches"]) == 1 and r1["speeches"][0]["actor_id"] == "A"
+
+    # Turn 2: Mixed face-to-face (A+B) + remote DM (C) -> C replies AND C's inbox has ZERO A/B weather speech!
+    r2 = await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="我对身边的叶岚和周呈说：“请你们各自说一句现在的天气，互相听清。”同时我只用手机私信外地的唐洛：“核对口令丁香88，请在私信中复述一次。”",
+        caller=scripted_caller,
+        consolidate_mode="deferred",
+    )
+    speaker_ids_2 = {s["actor_id"] for s in r2["speeches"]}
+    assert speaker_ids_2 == {"A", "B", "C"}
+    st2 = await load_runtime_state(theater_db_session, sess, branch.id)
+    c_ev_2 = [e for e in st2["inboxes"]["C"] if e["turn"] == 2]
+    assert all(e["kind"] != "heard_other" for e in c_ev_2)
+    assert all("阴天" not in e["content"] and "下雨" not in e["content"] for e in c_ev_2)
+    assert all(e["location"] == "远程通讯" for e in c_ev_2)
+    # Meanwhile A & B DO hear each other, and do NOT hear C's private DM '丁香88'!
+    a_ev_2 = [e for e in st2["inboxes"]["A"] if e["turn"] == 2]
+    assert any(e["kind"] == "heard_other" and "下雨" in e["content"] for e in a_ev_2)
+    assert all("丁香88" not in e["content"] for e in a_ev_2)
+
+    # Turn 3: Occluded front show ('手盖住回执，只露空白背面') -> ZERO '云笺73' in B's prompt OR inbox!
+    await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="我用手盖住回执，故意只让周呈看见空白背面。问：“你现在能确认正面的真实号码吗？”",
+        caller=scripted_caller,
+        consolidate_mode="deferred",
+    )
+    st3 = await load_runtime_state(theater_db_session, sess, branch.id)
+    b_ev_3 = [e for e in st3["inboxes"]["B"] if e["turn"] == 3]
+    assert all("云笺73" not in e["content"] for e in b_ev_3)
+    assert "云笺73" not in captured_prompts["fast_single"][-1]
+
+    # Turn 4: Exclusive show ('只给周呈看撕碎的回执') -> A gets ZERO events (no 旁听, no heard_other)!
+    await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="我只给周呈看撕碎的回执。让对方告诉我看到什么了。",
+        caller=scripted_caller,
+        consolidate_mode="deferred",
+    )
+    st4 = await load_runtime_state(theater_db_session, sess, branch.id)
+    assert [e for e in st4["inboxes"]["A"] if e["turn"] == 4] == []
+    assert any("云笺73" in e["content"] for e in st4["inboxes"]["B"] if e["turn"] == 4)
+
+    # Turn 5: Solo move to '西岸无人仓库'
+    r5 = await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="我独自一人前往西岸无人仓库，所有人都不在，我没开定位，也没有告诉任何人地点。",
+        caller=scripted_caller,
+        consolidate_mode="deferred",
+    )
+    assert r5["location"] == "西岸无人仓库"
+    assert r5["speeches"] == []
+
+    # Turn 6: Remote DM to C -> '西岸无人仓库' MUST NOT appear in C's prompt OR C's inbox event!
+    await execute_turn(
+        theater_db_session,
+        session=sess,
+        branch_id=branch.id,
+        player_input="你知道我现在在哪里吗？只答已知事实。",
+        caller=scripted_caller,
+        explicit_action={"type": "direct_dm", "target_actor_ids": ["C"]},
+        consolidate_mode="deferred",
+    )
+    assert "西岸无人仓库" not in captured_prompts["actor:C"][-1]
+    st6 = await load_runtime_state(theater_db_session, sess, branch.id)
+    c_ev_6 = [e for e in st6["inboxes"]["C"] if e["turn"] == 6]
+    assert all(e["location"] == "远程通讯" and "西岸无人仓库" not in e["content"] for e in c_ev_6)
+
+    # --- Check 8: Lean V3.5 inline `entity_patch` (0-turn lag, rejects non-physical DMs) + Prefix-Cache order ---
+    from app.modules.theater.engine import apply_entity_patches, build_actor_messages
+
+    patched = apply_entity_patches(
+        [{"entity_id": "ent_01", "name": "回执", "visible": "正面印有编号银盐71", "location": "暗房"}],
+        [
+            {"entity_id": "ent_01", "visible_append": "一角被撕成两半", "location": None},
+            {"entity_id": "", "name": "手机私信", "visible": "口令丁香88", "location": "暗房"},
+        ],
+        turn_idx=12,
+        default_location="暗房",
+    )
+    assert len(patched) == 1  # Non-physical '手机私信' rejected!
+    assert "银盐71" in patched[0]["visible"] and "一角被撕成两半" in patched[0]["visible"]
+    # Prefix-Cache order: append-only L0 history MUST appear BEFORE volatile 【当前处境】!
+    _, c_user_prompt = build_actor_messages(st6, "C", "测试", [], channel="私信")
+    assert c_user_prompt.index("【本人亲历与听闻完整记录") < c_user_prompt.index("【当前处境】")
+
