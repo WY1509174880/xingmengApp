@@ -20,6 +20,7 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: ExploreView },
     { path: '/theater', name: 'theater', component: TheaterView },
+    { path: '/theater/summer', name: 'summer', component: () => import('./views/SummerStageView.vue') },
     { path: '/stage/:id', name: 'stage', component: StageView },
     { path: '/stories', name: 'stories', component: StoriesView },
     { path: '/archive/:id', name: 'archive', component: ArchiveView },

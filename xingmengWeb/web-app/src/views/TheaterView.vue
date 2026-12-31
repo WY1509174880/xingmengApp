@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { appStore, genreLabel, resolveCover, resolveScene } from '../stores/app'
 
+import SummerPoster from '../theater/SummerPoster.vue'
 import { useCatalog } from '../stores/catalog'
 
 const router = useRouter()
@@ -12,7 +13,11 @@ const {rows:filteredCards,more,busy,failed,load}=useCatalog(()=>({
   card_mode:'native_theater',genre:selectedMood.value==='全部'?undefined:selectedMood.value,
   q:appStore.searchQuery.trim()||undefined
 }))
-const moods=computed(()=>['全部',...new Set([selectedMood.value,...appStore.taxonomies.filter(t=>t.kind==='genre').map(t=>genreLabel(t.name)),...filteredCards.value.map(c=>genreLabel(c.card_genre))].filter(x=>x!=='全部'))])
+const moods=computed(()=>['全部',...new Set([genreLabel('romance'),selectedMood.value,...appStore.taxonomies.filter(t=>t.kind==='genre').map(t=>genreLabel(t.name)),...filteredCards.value.map(c=>genreLabel(c.card_genre))].filter(x=>x!=='全部'))])
+const showSummer = computed(() => {
+  const query=appStore.searchQuery.trim()
+  return ['全部',genreLabel('romance')].includes(selectedMood.value) && (!query || '末班车前 夏澄 林栀 海岬站 白灯港'.includes(query))
+})
 const heroCard=computed(()=>filteredCards.value[0]||null)
 
 function findSessionForCard(cardId: string) {
@@ -41,9 +46,9 @@ async function enterStage(card: any) {
 
 <template>
   <main>
-    <!-- 1:1 Web5 Theater Flagship Hero (.th-hero) -->
+    <SummerPoster v-if="showSummer" />
     <section
-      v-if="heroCard"
+      v-if="heroCard && !showSummer"
       class="th-hero"
       :style="{ backgroundImage: `url(${stageBackdrop(heroCard)})` }"
     >
@@ -130,7 +135,7 @@ async function enterStage(card: any) {
         </div>
       </article>
     </section>
-    <div v-else class="empty">{{busy?'正在载入剧场…':'✧ 暂无已上架的原生剧场作品'}}</div>
+    <div v-else-if="!showSummer" class="empty">{{busy?'正在载入剧场…':'✧ 暂无已上架的原生剧场作品'}}</div>
     <button v-if="more||failed" :disabled="busy" class="soft" @click="load(!!filteredCards.length)">{{failed?'重新加载':'更多演出'}}</button>
   </main>
 </template>

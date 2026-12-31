@@ -90,7 +90,12 @@ async def list_public_models(db: AsyncSession = Depends(get_db)) -> dict[str, An
             select(LlmModel, LlmProvider.name, LlmProvider.is_enabled)
             .join(LlmProvider, LlmProvider.id == LlmModel.provider_id)
             .where(LlmModel.is_enabled.is_(True), LlmModel.purpose == "chat")
-            .order_by(LlmModel.is_pro_only, LlmModel.price_output_per_1k)
+            .order_by(
+                LlmModel.is_pro_only,
+                (LlmModel.model_key == get_settings().default_llm_model).desc(),
+                LlmModel.price_output_per_1k,
+                LlmModel.model_key,
+            )
         )
     ).all()
     return {

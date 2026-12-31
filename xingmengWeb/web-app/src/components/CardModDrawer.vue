@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { api } from '../api/client'
+import { api, isLiteSession } from '../api/client'
 import { appStore,showToast } from '../stores/app'
 
 const router = useRouter()
@@ -86,7 +86,7 @@ async function setPreflight(mode: 'off' | 'standard' | 'strict') {
           <section class="drawer-sec">
             <div class="drawer-sec-head">
               <h3>剧情与文风检查</h3>
-              <span>{{ session?.core_lite_trial ? '仅使用主模型 · 记忆由卡片管理' : '题材检查按需启用 MOD' }}</span>
+              <span>{{ isLiteSession(session) ? '仅使用主模型 · 记忆由卡片管理' : '题材检查按需启用 MOD' }}</span>
             </div>
             <div class="drawer-seg-box">
               <div class="drawer-seg">
@@ -98,7 +98,7 @@ async function setPreflight(mode: 'off' | 'standard' | 'strict') {
                 {{
                   preflight === 'off'
                     ? '关闭系统预检，保留角色卡原有设定。'
-                    : session?.core_lite_trial
+                    : isLiteSession(session)
                       ? (preflight === 'standard' ? '让主模型核对知情范围、文风与状态。' : '请主模型在输出前再次核对人物与数值，不额外调用模型。')
                     : preflight === 'standard'
                       ? '检查人物知情范围、状态衔接和文风。上一轮有冲突时追加预检。'

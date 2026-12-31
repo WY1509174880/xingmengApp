@@ -4,7 +4,7 @@ import { useConfirmAction } from '../confirmAction'
 const ask=useConfirmAction()
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api, streamSse } from '../api/client'
+import { api, streamSse, isLiteSession } from '../api/client'
 import { cleanFences, useStDisplay } from '../stDisplay'
 import {cardContext,copyOpening} from '../cardStorage'
 import {createHost, historyRows} from '../tavern/host'
@@ -209,6 +209,18 @@ function storeDraft(){
  try{localStorage.setItem('xm_draft_'+scope.value,inputText.value)}catch{showToast('本机存储不足，草稿未保存')}
 }
 watch(inputText,storeDraft,{flush:'sync'})
+function syncSession(latest = false) {
+  const s = session.value
+  if (!s) return
+  const index = appStore.sessions.findIndex(item => item.id === s.id)
+  if (index < 0) return
+  const stored = appStore.sessions[index]
+  Object.assign(stored, { active_branch_id:s.active_branch_id, turn_count:totalTurnsCount.value, model_key:s.model_key })
+  if (latest && index > 0) {
+    appStore.sessions.splice(index, 1)
+    appStore.sessions.unshift(stored)
+  }
+}
 function applyTurnsPage(res: any) {
   const items = res?.items || []
   turns.value = items
@@ -217,24 +229,33 @@ function applyTurnsPage(res: any) {
   hasMoreHistory.value = Boolean(res?.has_more)
   nextBeforeTurnId.value = res?.next_before_turn_id || null
   bookTurns.value = []
+  syncSession()
 }
 
+let restoring = ''
 function remember(){
  const el=feedRef.value
- if(!el||!scope.value)return
+ if (!el || !scope.value || restoring === scope.value || loading.value || historyBusy.value) return
  follow.value=el.scrollHeight-el.scrollTop-el.clientHeight<65
- try{localStorage.setItem('xm_position_'+scope.value,JSON.stringify([follow.value?-1:el.scrollTop,turns.value.length]))}catch{}
+ const top = el.getBoundingClientRect().top
+ const anchor = follow.value ? undefined : Array.from(el.querySelectorAll<HTMLElement>('[data-turn-id]'))
+   .find(row => row.getBoundingClientRect().bottom > top+24)
+ const position = [follow.value ? -1 : el.scrollTop, turns.value.length, anchor?.dataset.turnId,
+   anchor ? anchor.getBoundingClientRect().top - top : 0, totalTurnsCount.value]
+ try { localStorage.setItem('xm_position_'+scope.value,JSON.stringify(position)) } catch {}
 }
 async function moreHistory(){
  const el=feedRef.value
  if(!el || !session.value || historyBusy.value || !hasMoreHistory.value || !nextBeforeTurnId.value)return
  historyBusy.value = true
  try {
+   const requestScope = scope.value
    const before = el.scrollHeight
    const res = await api.listTurns(session.value.id, session.value.active_branch_id, {
      limit: PAGE_SIZE,
      beforeTurnId: nextBeforeTurnId.value,
    })
+   if (requestScope !== scope.value) return
    const older = res.items || []
    if (older.length) {
      const seen = new Set(turns.value.map((x) => x.id))
@@ -256,7 +277,9 @@ async function openStoryBook() {
   storyBookOpen.value = true
   if (hasMoreHistory.value && session.value && !bookTurns.value.length) {
     try {
+      const requestScope = scope.value
       const full = await api.listTurns(session.value.id, session.value.active_branch_id)
+      if (requestScope !== scope.value) return
       bookTurns.value = full.items || []
     } catch {
       bookTurns.value = []
@@ -265,16 +288,41 @@ async function openStoryBook() {
 }
 async function restore(){
  inputText.value=localStorage.getItem('xm_draft_'+scope.value)||''
- let top=-1
- try{const saved=JSON.parse(localStorage.getItem('xm_position_'+scope.value)||'[-1,36]');top=saved[0]}catch{}
- follow.value=top<0
- await nextTick()
- if(turns.value.length===1 && !hasMoreHistory.value && turns.value[0]?.role==='system_opening' && top<0) {
-   follow.value=false
-   if(feedRef.value)feedRef.value.scrollTop=0
+ const target = scope.value
+ restoring = target
+ try {
+   let saved: any[] = []
+   try {
+     const value = JSON.parse(localStorage.getItem('xm_position_'+target) || '[]')
+     if (Array.isArray(value)) saved = value
+   } catch {}
+   const [top=-1, length=PAGE_SIZE, id, offset=0, previousTotal=totalTurnsCount.value] = saved
+   follow.value = top < 0
+   await nextTick()
+   if (target !== scope.value) return
+   if (follow.value) {
+     if (turns.value.length===1 && !hasMoreHistory.value && turns.value[0]?.role==='system_opening') {
+       follow.value=false
+       if (feedRef.value) feedRef.value.scrollTop=0
+     } else scrollBottom()
+     return
+   }
+   // Load preceding pages only for readers who explicitly left the tail.
+   const required = Math.min(totalTurnsCount.value, length + Math.max(0,totalTurnsCount.value-previousTotal))
+   while (hasMoreHistory.value && turns.value.length < required && !turns.value.some(t=>t.id===id)) {
+     const cursor = nextBeforeTurnId.value
+     await moreHistory()
+     if (target !== scope.value) return
+     if (cursor === nextBeforeTurnId.value) break
+   }
+   const el = feedRef.value
+   if (!el) return
+   const row = Array.from(el.querySelectorAll<HTMLElement>('[data-turn-id]')).find(r=>r.dataset.turnId===id)
+   if (row) el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - offset
+   else el.scrollTop = top
+ } finally {
+   if (restoring === target) restoring = ''
  }
- else if(follow.value)scrollBottom()
- else if(feedRef.value)feedRef.value.scrollTop=top
 }
 function enter(e:KeyboardEvent){
  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendMessage()}
@@ -328,7 +376,7 @@ function stopStreamTicker() {
 }
 
 async function refreshMemorySilent(highlightIfChanged = false) {
-  if (!session.value || session.value.core_lite_trial) return false
+  if (!session.value || isLiteSession(session.value)) return false
   const before = scope.value
   const prevTotal = l2List.value.length + l3List.value.length
   const data = await api.fetchMemory(session.value.id, session.value.active_branch_id).catch(() => null)
@@ -350,7 +398,7 @@ const extractionStatus = computed(() => memoryData.value?.extraction?.status)
 let memoryPoll = 0
 function scheduleMemoryRefresh() {
   clearMemTimers()
-  if (session.value?.core_lite_trial) return
+  if (isLiteSession(session.value)) return
   const token = ++memoryPoll
   const startScope = scope.value
   const waits = [2400, 3800, 5500, 8000, 12000, 15000, 18000]
@@ -507,7 +555,7 @@ const sessionActionBusy = ref(false)
 // The public /models endpoint already filters to chat and can omit purpose.
 const chatModels = computed(availableModels)
 const activeModelObj = computed(() => chatModels.value.find((m) => m.model_key === selectedModel.value))
-const activeModelLabel = computed(() => activeModelObj.value?.display_name || selectedModel.value || 'gemini-3.8-flash-1')
+const activeModelLabel = computed(() => activeModelObj.value?.display_name || selectedModel.value || '系统默认模型')
 const reportedWindow = ref(0)
 watch([scope,selectedModel],()=>{
   reportedWindow.value=0
@@ -613,15 +661,16 @@ async function loadChat() {
     if(s.id!==sessionId.value)return
     if(s.view_mode==='theater'){await router.replace(sessionPath(s));return}
     session.value = s
-    if(s.core_lite_trial && rightTab.value === "memory") rightTab.value = "worldbook"
+    if(isLiteSession(s) && rightTab.value === "memory") rightTab.value = "worldbook"
     lastUsage.value={input:0,cached:0,output:0,stardust:0}
-    selectedModel.value = s.model_key || chatModels.value[0]?.model_key || 'gemini-3.8-flash-1'
+    selectedModel.value = s.model_key || chatModels.value[0]?.model_key || ''
     const [c, t, mem, wb] = await Promise.all([
       api.getCard(s.card_id).catch(() => null),
       api.listTurns(s.id, s.active_branch_id, { limit: PAGE_SIZE }),
-      s.core_lite_trial ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
+      isLiteSession(s) ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
       api.getWorldbook(s.card_id).catch(() => ({ items: [] })),
     ])
+    if (s.id !== sessionId.value || session.value?.active_branch_id !== s.active_branch_id) return
     card.value = c
     applyTurnsPage(t)
     memoryData.value = mem
@@ -646,7 +695,7 @@ async function loadChat() {
 // never by repeated message text, and never POST again on a transport error.
 async function reconcileLite(sendingScope:string, id?:string, revision?:number) {
   const s=session.value
-  if (!s?.core_lite_trial || sendingScope!==scope.value) return false
+  if (!s || !isLiteSession(s) || sendingScope!==scope.value) return false
   try {
     const page=await api.listTurns(s.id,s.active_branch_id,{
       limit:Math.min(200,Math.max(PAGE_SIZE,turns.value.length+2))
@@ -655,6 +704,7 @@ async function reconcileLite(sendingScope:string, id?:string, revision?:number) 
     applyTurnsPage(page)
     const found=page.items.find((t:any)=>t.id===id && t.role==='assistant')
     if (!found || (revision!=null && found.revision!==revision)) return false
+    syncSession(true)
     void refreshUserAndWallet().catch(()=>{})
     return true
   } catch { return false }
@@ -662,10 +712,11 @@ async function reconcileLite(sendingScope:string, id?:string, revision?:number) 
 
 async function sendMessage(overrideText?: string, stage_action?: Record<string, unknown>,isolated=false,context='') {
   const text = (overrideText ?? inputText.value).trim()
-  if (!text || !session.value || streaming.value) return
+  if (!text || !session.value || streaming.value || loading.value) return
   cardHint.value=''
   const sendingScope=scope.value
   const previousId=turns.value.at(-1)?.id
+  const previousRevision=turns.value.at(-1)?.revision
   let pendingReply:string|undefined
   let waitingTimer:number|undefined
   function trackIdle() {
@@ -691,9 +742,11 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
   try {
     if (selectedModel.value && selectedModel.value !== session.value.model_key) {
       await api.patchSession(session.value.id, { model_key: selectedModel.value })
+      if (scope.value !== sendingScope) return
       session.value.model_key = selectedModel.value
     }
     const onTextChunk = (d: any) => {
+      if (scope.value !== sendingScope) return
       if (!streamingText.value) {
         streamStage.value = 'writing'
         stopStreamTicker()
@@ -717,7 +770,7 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/chat/stream`,
-      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial ? worldbookItems.value : undefined), ...(session.value.core_lite_trial ? {core_protocol:3,expected_head_id:previousId ?? null} : {}), isolated_generation:isolated },
+      { branch_id: session.value.active_branch_id, content: text, stage_action, ...cardContext(sendingScope,context,session.value.core_v2_trial || isLiteSession(session.value) ? worldbookItems.value : undefined), ...(isLiteSession(session.value) ? {core_protocol:3,expected_head_id:previousId ?? null,expected_head_revision:previousRevision} : {}), isolated_generation:isolated },
       {
         signal: abortCtrl.value.signal,
         onEvent: trackIdle,
@@ -759,8 +812,7 @@ async function sendMessage(overrideText?: string, stage_action?: Record<string, 
       window.setTimeout(pinStart,400)
       window.setTimeout(pinStart,1200)
     }
-    const curSess = appStore.sessions.find((s) => s.id === session.value?.id)
-    if (curSess) curSess.turn_count = totalTurnsCount.value
+    syncSession(true)
     await refreshUserAndWallet()
     if(sendingScope===scope.value&&!overrideText&&inputText.value.trim()===text) inputText.value=''
     scheduleMemoryRefresh()
@@ -817,7 +869,7 @@ async function confirmEdit() {
   const key=editKey(turn.id)
   try {
     const editScope=scope.value
-    await api.patchTurn(session.value.id, turn.id, { raw_content: text })
+    await api.patchTurn(session.value.id, turn.id, { raw_content: text, expected_revision:turn.revision, branch_id:session.value.active_branch_id })
     if(scope.value!==editScope)return
     const updated=await api.listTurns(session.value.id,session.value.active_branch_id,{limit:Math.min(200,Math.max(PAGE_SIZE,turns.value.length))})
     if(scope.value!==editScope)return
@@ -844,6 +896,7 @@ async function confirmRewrite() {
   startStreamTicker()
   try {
     const onTextChunk = (d: any) => {
+      if (scope.value !== sendingScope) return
       if (!streamingText.value) {
         streamStage.value = 'writing'
         stopStreamTicker()
@@ -859,7 +912,9 @@ async function confirmRewrite() {
     }
     await streamSse(
       `/api/v1/sessions/${session.value.id}/turns/${turn.id}/rewrite/stream`,
-      { instruction, ...(session.value.core_lite_trial ? {expected_revision:turn.revision} : {}), ...(session.value.core_v2_trial ? {core_protocol:session.value.core_lite_trial ? 3 : 2} : {}) },
+      { instruction, ...(isLiteSession(session.value)
+          ? {core_protocol:3, expected_revision:turn.revision, branch_id:session.value.active_branch_id}
+          : session.value.core_v2_trial ? {core_protocol:2} : {}) },
       {
         signal:abortCtrl.value.signal,
         generation_retry: retryGeneration,
@@ -869,9 +924,11 @@ async function confirmRewrite() {
         delta: onTextChunk,
       },
     )
+    if (sendingScope !== scope.value) return
     const t = await api.listTurns(session.value.id, session.value.active_branch_id, {
       limit: Math.min(200, Math.max(PAGE_SIZE, turns.value.length + 2)),
     })
+    if (sendingScope !== scope.value) return
     // Once the replacement frame is laid out, keep the beginning of a long reply
     // in view. Never interrupt a reader who has already scrolled into history.
     const wasFollowing=follow.value
@@ -891,8 +948,7 @@ async function confirmRewrite() {
       window.setTimeout(pinStart,400)
       window.setTimeout(pinStart,1200)
     }
-    const curSess = appStore.sessions.find((s) => s.id === session.value?.id)
-    if (curSess) curSess.turn_count = totalTurnsCount.value
+    syncSession(true)
     await refreshUserAndWallet()
     scheduleMemoryRefresh()
     showToast('已重写这条回复')
@@ -1035,11 +1091,30 @@ async function onBranchSwitched(branchId: string) {
   if (!session.value) return
   abortCtrl.value?.abort()
   cardHint.value=''
+  remember()
+  clearMemTimers()
+  loading.value = true
+  editModal.value = null
+  rewriteModal.value = null
+  bookTurns.value = []
+  turns.value = []
+  memoryData.value = null
   session.value.active_branch_id = branchId
-  const t = await api.listTurns(session.value.id, branchId, { limit: PAGE_SIZE })
-  applyTurnsPage(t)
-  await restore()
-  await refreshMemorySilent(false)
+  const target = scope.value
+  inputText.value = localStorage.getItem('xm_draft_'+target) || ''
+  try {
+    const t = await api.listTurns(session.value.id, branchId, { limit: PAGE_SIZE })
+    if (scope.value !== target) return
+    applyTurnsPage(t)
+    loading.value = false
+    await restore()
+    if (scope.value === target) await refreshMemorySilent(false)
+  } catch {
+    if (scope.value === target) {
+      showToast('分支读取失败，正在重新同步')
+      await loadChat()
+    }
+  }
 }
 
 async function addWorldbook() {
@@ -1183,7 +1258,7 @@ onBeforeUnmount(() => {
           <button class="ls-link flex" @click="openStarMap">✦ 星轨分叉图</button>
           <button class="ls-link flex" @click="openStoryBook">▤ 星梦成书 · 导出排版</button>
           <button v-if="card" class="ls-link flex" @click="router.push(`/card/${card.id}`)">◫ 回到开局设定</button>
-          <button v-if="!session?.core_lite_trial" :class="['ls-link flex', memJustUpdated ? 'mem-updated-pulse' : '']" @click="openInspector('memory')">
+          <button v-if="!isLiteSession(session)" :class="['ls-link flex', memJustUpdated ? 'mem-updated-pulse' : '']" @click="openInspector('memory')">
             <span>✧ 记忆与伏笔 ({{ totalMemoryCount }})</span>
             <i v-if="memJustUpdated" class="mem-fresh-dot" title="刚刚自动更新"></i>
           </button>
@@ -1210,6 +1285,7 @@ onBeforeUnmount(() => {
           <div
             v-for="t in visibleTurns"
             :key="t.id"
+            :data-turn-id="t.id"
             :class="['xm-msg-row', t.role === 'user' ? 'row-user' : 'row-ai']"
           >
             <!-- AI Avatar outside left -->
@@ -1222,7 +1298,7 @@ onBeforeUnmount(() => {
                   <small style="opacity: 0.55">/ {{ String(t.turn_index || 1).padStart(2, '0') }}</small>
                 </div>
                 <div class="xm-turn-head-icons" v-if="t.id && !String(t.id).startsWith('tmp_')">
-                  <button v-if="t.role==='assistant'" title="重写" @click="rewriteModal = { turn: t, instruction: '' }">↩</button>
+                  <button v-if="t.role==='assistant'" title="重写 · 留空可用原输入重试" @click="rewriteModal = { turn: t, instruction: '' }">↩</button>
                   <button title="复制" @click="copyTurn(t)">❐</button>
                   <button :title="t.is_bookmarked ? '已收藏' : '收藏片段'" :style="{ color: t.is_bookmarked ? '#ffdcaa' : undefined }" @click="toggleBookmark(t)">
                     {{ t.is_bookmarked ? '★' : '☆' }}
@@ -1255,7 +1331,7 @@ onBeforeUnmount(() => {
 
               <div class="xm-turn-actions" v-if="t.id && !String(t.id).startsWith('tmp_')">
                 <button @click="openEdit(t)">编辑</button>
-                <button v-if="t.role === 'assistant'" @click="rewriteModal = { turn: t, instruction: '' }">重写</button>
+                <button v-if="t.role === 'assistant'" title="用原输入重试，也可填写重写引导" @click="rewriteModal = { turn: t, instruction: '' }">重写</button>
                 <button @click="forkModal = { turn: t, name: `分支 · 第 ${t.turn_index} 条` }">分支</button>
                 <button v-if="t.role !== 'user'" :disabled="cgBusy" @click="freezeCg(t)">✦ CG</button>
                 <button @click="deleteModal = t">删除</button>
@@ -1314,7 +1390,7 @@ onBeforeUnmount(() => {
         <div class="flex" style="justify-content: space-between; margin-bottom: 12px">
           <div class="seg-tabs" style="margin: 0">
             <button :class="rightTab === 'worldbook' ? 'on' : ''" @click="openInspector('worldbook')">世界书</button>
-            <button v-if="!session?.core_lite_trial" :class="rightTab === 'memory' ? 'on' : ''" @click="openInspector('memory')">记忆</button>
+            <button v-if="!isLiteSession(session)" :class="rightTab === 'memory' ? 'on' : ''" @click="openInspector('memory')">记忆</button>
             <button :class="rightTab === 'settings' ? 'on' : ''" @click="openInspector('settings')">设置</button>
           </div>
           <button class="circle" aria-label="关闭侧栏" @click="rightOpen = false">✕</button>
@@ -1421,7 +1497,7 @@ onBeforeUnmount(() => {
     <!-- 1:1 Web5 Right Edge Floating Rail (matching orig_05_chat.png: 世界 / 记忆 / 设置) -->
     <div v-if="!rightOpen" class="xm-edge-rail">
       <button title="世界书" @click="openInspector('worldbook')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg><span>世界</span></button>
-      <button v-if="!session?.core_lite_trial" title="记忆透视" @click="openInspector('memory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg><span>记忆</span></button>
+      <button v-if="!isLiteSession(session)" title="记忆透视" @click="openInspector('memory')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q9 11 2 12q7 1 8 9 1-8 8-9-7-1-8-9ZM19 2v6m-3-3h6m-3 12v4m-2-2h4"/></svg><span>记忆</span></button>
       <button title="设置与 MOD" @click="openInspector('settings')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/></svg><span>设置</span></button>
     </div>
 
@@ -1470,7 +1546,7 @@ onBeforeUnmount(() => {
               <span><b>{{ m.display_name }}</b> <small style="opacity: 0.7">({{ Math.round((m.context_window || 65536) / 1024) }}K)</small></span>
               <span class="rate-pill">{{ m.price_output_per_1k }} 星尘/1K</span>
             </button>
-            <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">当前后台暂未启用对话模型通道，将使用默认占位模型。</p>
+            <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">暂未获取可选模型，将使用系统默认模型。</p>
           </div>
         </div>
       </div>
@@ -1515,7 +1591,7 @@ onBeforeUnmount(() => {
             <button class="circle push" @click="forkModal = null">✕</button>
           </div>
           <label class="field">分支名称<input v-model="forkModal.name" /></label>
-          <p style="font-size: 13px; opacity: 0.78">{{ session?.core_lite_trial ? '从这条消息分叉，沿用之前的对话与角色卡变量。' : '将基于该回合的完整上下文、世界书与记忆创建独立星轨，互不影响。' }}</p>
+          <p style="font-size: 13px; opacity: 0.78">{{ isLiteSession(session) ? '从这条消息分叉，沿用之前的对话与角色卡变量。' : '将基于该回合的完整上下文、世界书与记忆创建独立星轨，互不影响。' }}</p>
           <div class="flex" style="justify-content: flex-end; gap: 8px; margin-top: 12px">
             <button class="soft" @click="forkModal = null">取消</button>
             <button class="cta" @click="confirmFork">创建并切换</button>

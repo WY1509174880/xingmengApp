@@ -38,6 +38,9 @@ dev = [
     "aiosqlite>=0.20.0",
 ]
 
+[tool.setuptools.package-data]
+"app.modules.theater.runtime" = ["*.json"]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*"]

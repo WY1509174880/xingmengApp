@@ -180,7 +180,7 @@ def prompt_filter(mods):
 
 
 def select(entries, turns, user_input, budget, expand, *, character="", player="User", count=estimate_tokens,
-           clean=None, prefer_constant=False):
+           clean=None, prefer_constant=False, constant_limit=None):
     result = Selection()
     current = len(turns) + 1
     # Only read the preceding generation on this exact branch path.
@@ -268,11 +268,17 @@ def select(entries, turns, user_input, budget, expand, *, character="", player="
             # Resolve the author's trigger graph before expanding *live* state.
             # Contents of an inventory must not recursively unlock other entries.
             source = static_macros(row.content, character, player)
-            cost = count(source + "\n") if not overflow or ext.get("ignoreBudget", ext.get("ignore_budget")) else 0
+            always = constant_limit is not None and row.is_constant
+            exempt = ext.get("ignoreBudget", ext.get("ignore_budget"))
+            cost = count(source + "\n") if always or not overflow or exempt else 0
             reason = "sticky" if locked else "constant" if row.is_constant else "recursive" if step else "key"
             if pos == 7:
                 reason = "outlet"
-            elif (overflow or spent + cost >= budget) and not ext.get("ignoreBudget", ext.get("ignore_budget")):
+            elif always and not exempt:
+                # Do not let one oversized entry suppress every later template.
+                if spent + cost > constant_limit:
+                    reason = "budget"
+            elif (overflow or spent + cost >= budget) and not exempt:
                 overflow = True
                 reason = "budget"
             result.trace.append(dict(id=str(row.id), uid=raw.get("id"), position=pos,

@@ -38,7 +38,7 @@ from app.db.models import (
 from app.modules.auth.deps import require_admin
 from app.modules.billing.service import credit_or_debit, release_hold
 from app.shared.errors import not_found
-from app.shared.security import decrypt_secret, encrypt_secret
+from app.shared.security import decrypt_secret, encrypt_provider_secret, encrypt_secret
 
 router = APIRouter(prefix="/api/admin/v1", tags=["admin"])
 public_app_router = APIRouter(prefix="/api/v1", tags=["app-release"])
@@ -356,7 +356,7 @@ async def create_llm_provider(
         name=body.name,
         provider_type=body.provider_type,
         base_url=body.base_url,
-        api_key_encrypted=encrypt_secret(body.api_key),
+        api_key_encrypted=encrypt_provider_secret(body.api_key),
         max_concurrency=body.max_concurrency,
         timeout_sec=body.timeout_sec,
         is_enabled=body.is_enabled,
@@ -397,7 +397,7 @@ async def update_llm_provider(
     if body.base_url is not None:
         prov.base_url = body.base_url.strip()
     if body.api_key is not None and body.api_key.strip():
-        prov.api_key_encrypted = encrypt_secret(body.api_key.strip())
+        prov.api_key_encrypted = encrypt_provider_secret(body.api_key.strip())
     if body.max_concurrency is not None:
         prov.max_concurrency = body.max_concurrency
     if body.timeout_sec is not None:

@@ -81,7 +81,7 @@ const hotComments = computed(() => [...comments.value].slice(0, 2))
 const chatModels = computed(availableModels)
 const activeModelLabel = computed(() => {
   const m = chatModels.value.find((x) => x.model_key === selectedModel.value)
-  return m?.display_name || selectedModel.value || 'gemini-3.8-flash-1'
+  return m?.display_name || selectedModel.value || '系统默认模型'
 })
 
 async function loadCard() {
@@ -403,7 +403,7 @@ watch(cardId, loadCard)
             <span><b>{{ m.display_name }}</b> <small style="opacity: 0.7">({{ Math.round((m.context_window || 65536) / 1024) }}K)</small></span>
             <span class="rate-pill">{{ m.price_output_per_1k }} 星尘/1K</span>
           </button>
-          <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">当前后台暂未启用对话模型通道，将使用默认占位模型。</p>
+          <p v-if="!chatModels.length" style="opacity: 0.7; font-size: 13px">暂未获取可选模型，将使用系统默认模型。</p>
         </div>
       </div>
     </div>

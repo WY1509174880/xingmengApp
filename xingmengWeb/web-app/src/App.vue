@@ -8,7 +8,7 @@ import { appStore, refreshAll } from './stores/app'
 
 const route = useRoute()
 const isImmersive = computed(
-  () => route.name === 'ai-studio' || route.name === 'chat' || route.name === 'card' || route.name === 'stage' || route.name === 'auth',
+  () => route.name === 'ai-studio' || route.name === 'chat' || route.name === 'card' || route.name === 'stage' || route.name === 'summer' || route.name === 'auth',
 )
 
 window.addEventListener('storage', event=>{
@@ -22,7 +22,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <ThemeAmbientCanvas v-if="route.name!=='chat'" />
+  <ThemeAmbientCanvas v-if="route.name!=='chat' && route.name!=='summer'" />
   <TopBar v-if="!isImmersive" />
   <div
     v-if="appStore.maintenance?.enabled && !isImmersive"

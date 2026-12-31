@@ -14,7 +14,9 @@ class Settings(BaseSettings):
 
     app_env: str = "development"
     app_debug: bool = True
+    story_lite_enabled: bool = True  # New protocol-capable reading sessions only
     core_v2_trials: bool = False
+    theater_runtime_model: str = "deepseek-v4.1-flash"
     theater_review_enabled: bool = False
     theater_ai_creators: str = ""
     theater_grok_api_key: str = ""
@@ -62,6 +64,8 @@ class Settings(BaseSettings):
     # Default Relay LLM & Unified Small Model (DeepSeek V4.1 Flash)
     default_llm_base_url: str = "https://api.openai.com/v1"
     default_llm_api_key: str = ""
+    # Optional dedicated Fernet key for new LLM provider credentials only.
+    llm_provider_encryption_key: str = ""
     default_llm_model: str = "gemini-3.8-flash-1"
     small_model_base_url: str = "https://api.deepseek.com"
     small_model_name: str = "deepseek-flash"

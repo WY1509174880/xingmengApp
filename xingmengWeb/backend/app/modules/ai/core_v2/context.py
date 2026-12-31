@@ -16,7 +16,7 @@ from app.shared.errors import AppError
 
 from .books import resolve
 from .history import project
-from .lite import format_hint
+from .lite import format_hint, view_panel_enabled
 from app.modules.memory.engine import BranchMemoryBundle
 
 
@@ -50,14 +50,26 @@ def _macros(state):
     return values, expand
 
 
-def _world(rows, scan, query, limit, expand, character, player, count, *, lite=False):
+def _world(rows, scan, query, limit, expand, character, player, count, *, lite=False, fixed=0):
     st = [r for r in rows if r.st_options]
     budget = limit // 4
+    requested = 0
     if st:
+        # Overlays may sort ahead of the imported book. A row with no
+        # declared limit must not erase the author's book-wide setting.
         requested = wi.number(st[0].st_options.get("token_budget"))
+        if lite:
+            limits = (wi.number(row.st_options.get("token_budget")) for row in st)
+            requested = min((value for value in limits if value > 0), default=0)
         if requested > 0:
             budget = min(budget, requested)
-    chosen = wi.select(st, scan, query, budget, expand, character=character, player=player, count=count, prefer_constant=lite)
+    # A low insertion order often means "at the end", not "optional".
+    # Give always-on entries room before keyword matches, never exceed the
+    # author's explicit ceiling or change legacy/V2 ordering.
+    room = min(limit // 2, limit - fixed - min(4096, limit // 8) - 128)
+    chosen = wi.select(st, scan, query, budget, expand, character=character, player=player,
+                       count=count, prefer_constant=lite,
+                       constant_limit=room if lite and requested <= 0 and room > budget else None)
     recent = "\n".join([query, *[t.raw_content for t in scan[-2:]]])
     matched = 0
     for r in rows:
@@ -179,7 +191,10 @@ def compose(
         and 'data-xm-recap' in str(m.config_json.get("post") or m.config_json.get("prompt") or "")
         for m in mods
     )
-    history, archive, scan = project(turn_chain, clean, keep, lite=lite, recap=recap)
+    snapshots = []
+    transient_view = lite and view_panel_enabled(mods)
+    history, archive, scan = project(turn_chain, clean, keep, lite=lite, recap=recap,
+                                     snapshots=snapshots, transient_view=transient_view)
     state = initial(rows)
     # Hidden ST turns still carry committed variable operations.
     for t in turn_chain if state_chain is None else state_chain:
@@ -187,7 +202,10 @@ def compose(
     values, expand = _macros(state)
     count = wi.counter(model_key)
     scan_input = plain(prompt)
-    selected = _world(rows, scan, scan_input, context_window, expand, card.title, player_name, count, lite=lite)
+    fixed = sum(count(text) for text in (card.system_prompt, preset_instructions, card_context,
+                                        inline_instructions, prompt, values, *(check_rules or [])) if text) if lite else 0
+    selected = _world(rows, scan, scan_input, context_window, expand, card.title, player_name,
+                      count, lite=lite, fixed=fixed)
     used = {t["id"] for t in selected.trace if t["reason"] not in {"limit", "outlet", "budget"}}
     st = (
         getattr(card, "st_prompt", None)
@@ -238,14 +256,20 @@ def compose(
         original = len(selected.depth)
         selected.depth = list(dict.fromkeys(selected.depth))
         sources = [*selected.before, *selected.after, *(s for _, _, s in selected.depth)]
-        hint = format_hint([render(card.system_prompt or ""), *sources], after)
+        hint = format_hint([render(preset_instructions or ""), render(card.system_prompt or ""), *sources], after)
+        if transient_view and check_rules:
+            hint = "\n".join(filter(None, (hint,
+                "【视角】只写本人能以第一人称证实的当轮见闻或动作，频道只写公开消息。"
+                "没有新见闻只写“未在场”或“无新增见闻”。不要列未知事项，连“不知道某事”的具体内容也不写。"
+                "私信、转述与全局备忘分开，不能从备忘或其他人的栏位补全本人视角。")))
         if hint:
             after = "\n".join(filter(None, (after, hint)))
-        audit = dict(depth_duplicates=original - len(selected.depth),
+        audit = dict(depth_duplicates=original - len(selected.depth), transient_view=transient_view,
                      book_chars=sum(map(len, sources)), preset_chars=len(preset_instructions),
                      card_chars=len(card.system_prompt or ""), hint_chars=len(hint))
     dynamic = []
-    if state and values not in prefix and all(values not in s for _, _, s in selected.depth):
+    if (state and values not in prefix and all(values not in s for _, _, s in selected.depth)
+            and not (lite and values in after)):
         dynamic.append("【分支变量】" + values)
     if check_rules:
         dynamic.extend(dict.fromkeys(check_rules))
@@ -269,6 +293,7 @@ def compose(
     window = history if lite else history[-size:]
     initial_size = len(window)
     limit = 12
+    original_tokens = None
     while True:
         recent = "" if lite else "\n".join(m["content"] for t, m in window)
         first = window[0][0].turn_index if window else 0
@@ -283,6 +308,12 @@ def compose(
 
         add("static_prefix", "system", prefix)
         add("slow_memory", "system", notes)
+        # Only visible, already prompt-filtered source turns can contribute.
+        # Never promote a historical reply to system, or use it for WI scanning.
+        if snapshots:
+            source, note = snapshots[0]
+            if not any(t.id == source.id for t, _ in window):
+                add("author_recap", "assistant", f"【第{source.turn_index}条的历史备忘，非全员已知】{note}")
         ordered = [m for t, m in window]
         ids = {id(m) for m in ordered}
         tail = wi.insert_depth(ordered, dict(role="user", content=prompt), selected.depth)
@@ -307,6 +338,8 @@ def compose(
         reserve = 2048 if provider_type == "anthropic_native" else min(512, context_window // 8)
         if lite:
             reserve = max(reserve, min(4096, context_window // 8))
+        if original_tokens is None:
+            original_tokens = total
         if total + reserve <= context_window:
             break
         if lite and window:
@@ -341,7 +374,10 @@ def compose(
         audit.update(history_available=len(history), window_dropped=len(history) - len(window),
                      first_index=window[0][0].turn_index if window else None,
                      window_step=step, fit_dropped=initial_size - len(window),
-                     reserved_output=reserve, recap_enabled=recap)
+                     reserved_output=reserve, recap_enabled=recap,
+                     before_fit_tokens=original_tokens, sent_estimate=total, context_limit=context_window,
+                     recap_source=[str(snapshots[0][0].id), snapshots[0][0].revision] if snapshots else None,
+                     recap_restored="author_recap" in sections)
     trace = dict(
         provider=layout,
         isolated=isolated,

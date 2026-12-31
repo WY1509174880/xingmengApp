@@ -9,6 +9,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db.base import utcnow
 from app.db.models import StoryTurn, StoryBranch, StorySession, WalletLedger
+from app.modules.ai.core_v2.protocol import is_lite
+from app.modules.ai.core_v2.lite import parse_lite
 from app.modules.ai.providers import provider_registry, LlmUsage
 from app.modules.billing.service import credit_or_debit, quote_usage, ensure_wallet
 from app.modules.memory.engine import get_branch_turn_chain, invalidate_turn_memory
@@ -140,6 +142,15 @@ async def writable_turn(db, sess, turn_id):
     return result[0]
 
 
+def edited_lite_metadata(turn):
+    # Retain ST generation inputs but never present the previous model trace
+    # as evidence for rewritten player or plugin text.
+    old = turn.inspector_json or {}
+    keep = ("hidden", "isolated", "world_overlay", "card_context")
+    return {**{k: old[k] for k in keep if k in old},
+            "extraction": {"status": "disabled", "revision": turn.revision + 1}}
+
+
 async def edit_batch(db, sess, body):
     if len(body.model_dump_json().encode()) > 2_000_000:
         raise AppError("BATCH_SIZE", "单次修改不能超过 2 MB", 413)
@@ -164,7 +175,10 @@ async def edit_batch(db, sess, body):
             continue
         text, patch = changes[old.id]
         if text != old.raw_content:
-            parsed = parse_turn_output(text)
+            parsed = parse_lite(text) if is_lite(sess) else parse_turn_output(text)
+            if is_lite(sess):
+                turn.inspector_json = edited_lite_metadata(turn)
+                turn.consistency_warnings_json = []
             turn.reasoning_content = None
             turn.raw_content = text
             turn.narrative_text = parsed.narrative_text if turn.role != "user" else text

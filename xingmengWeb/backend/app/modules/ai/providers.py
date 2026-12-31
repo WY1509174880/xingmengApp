@@ -62,6 +62,8 @@ class ProviderConfig:
     max_concurrency: int = 20
     extra_headers: dict[str, str] | None = None
     lite_timing: dict[str, int] | None = None
+    # Opt-in, per request. No prompts, secrets, headers or model reasoning are recorded.
+    theater_trace: dict[str, Any] | None = None
 
 
 class BaseLlmAdapter(ABC):
@@ -226,8 +228,15 @@ class OpenAICompatAdapter(BaseLlmAdapter):
             timing["client_ms"] = round((time.perf_counter() - start) * 1000)
         else:
             transport = httpx.AsyncClient(timeout=timeout, trust_env=trust_env)
+        trace = config.theater_trace
         async with transport as client:
+            if trace is not None:
+                if trace.get("expected_model", payload["model"]) != payload["model"]:
+                    raise ValueError("theater.model_mismatch")
+                trace.update(wire_model=payload["model"], sent=True)
             async with client.stream("POST", url, headers=headers, json=payload) as resp:
+                if trace is not None:
+                    trace.update(http=resp.status_code, request_id=resp.headers.get("x-request-id", "")[:120])
                 if timing is not None:
                     timing["headers_ms"] = round((time.perf_counter() - start) * 1000)
                 if resp.status_code >= 400:
@@ -247,12 +256,32 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                         continue
                     data_str = line[5:].strip()
                     if data_str == "[DONE]":
+                        if trace is not None:
+                            trace["done_marker"] = True
                         finished = True
                         break
                     try:
                         chunk = json.loads(data_str)
                     except json.JSONDecodeError:
+                        if trace is not None:
+                            trace["malformed"] = True
                         continue
+                    if trace is not None:
+                        if not isinstance(chunk, dict):
+                            trace["malformed"] = True
+                            continue
+                        if isinstance(chunk.get("model"), str):
+                            models = trace.setdefault("response_models", [])
+                            name = chunk["model"][:120]
+                            if name not in models and len(models) < 4:
+                                models.append(name)
+                        if isinstance(chunk.get("id"), str):
+                            trace["response_id"] = chunk["id"][:120]
+                        if isinstance(chunk.get("usage"), dict):
+                            u = chunk["usage"]
+                            trace["metered"] = all(type(u.get(k)) is int and u[k] >= 0
+                                                   for k in ("prompt_tokens", "completion_tokens"))
+                            trace["reasoning_reported"] = "reasoning_tokens" in (u.get("completion_tokens_details") or {})
 
                     if timing is not None and chunk.get("error"):
                         yield LlmStreamEvent("error", error_code="MODEL_UNAVAILABLE", error_message="上游生成失败")
@@ -267,12 +296,30 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     choices = chunk.get("choices") or []
                     if not choices:
                         continue
-                    if timing is not None and choices[0].get("finish_reason"):
-                        if choices[0]["finish_reason"] in ("length", "content_filter", "error", "insufficient_system_resource"):
+                    if trace is not None:
+                        if len(choices) != 1 or not isinstance(choices[0], dict):
+                            trace["malformed"] = True
+                            continue
+                        reason = choices[0].get("finish_reason")
+                        if reason is not None:
+                            trace["finish_reason"] = str(reason)[:60]
+                            if reason != "stop":
+                                trace["incomplete"] = True
+                        elif trace.get("finish_reason") and choices[0].get("delta"):
+                            trace["malformed"] = True
+                        finished = finished or reason == "stop"
+                    delta = choices[0].get("delta") or {}
+                    if timing is not None and trace is None:
+                        reason = choices[0].get("finish_reason")
+                        if delta.get("refusal") or reason == "content_filter":
+                            yield LlmStreamEvent("error", error_code="MODEL_REFUSAL",
+                                                 error_message="模型拒绝生成，可手动重试或调整内容")
+                            return
+                        if reason in ("length", "error", "insufficient_system_resource"):
                             yield LlmStreamEvent("error", error_code="MODEL_INCOMPLETE", error_message="模型未能生成完整回复")
                             return
-                        finished = True
-                    delta = choices[0].get("delta") or {}
+                        if reason:
+                            finished = True
                     reasoning = delta.get("reasoning_content") or delta.get("reasoning")
                     if isinstance(reasoning, str) and reasoning:
                         yield LlmStreamEvent(kind="reasoning_delta", text=reasoning)
@@ -280,6 +327,10 @@ class OpenAICompatAdapter(BaseLlmAdapter):
                     if isinstance(content, str) and content:
                         yield LlmStreamEvent(kind="text_delta", text=content)
 
+        if trace is not None and (trace.get("malformed") or trace.get("incomplete")):
+            # Read the usage trailer even after a length stop. Never accept the partial candidate.
+            yield LlmStreamEvent("error", error_code="MODEL_INCOMPLETE")
+            return
         if timing is not None and not finished:
             yield _interrupted()
             return

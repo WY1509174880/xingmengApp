@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sessionPath } from "../stores/app"
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '../api/client'
 import StarMapModal from '../components/StarMapModal.vue'
@@ -8,6 +8,7 @@ import StoryBookModal from '../components/StoryBookModal.vue'
 import { appStore, coverStyle, refreshSessions, resolveScene, showToast } from '../stores/app'
 
 const router = useRouter()
+onMounted(() => { void refreshSessions() })
 const tab = ref<'active' | 'theater' | 'archived'>('active')
 
 // Manage modal (ZERO window.prompt / confirm)

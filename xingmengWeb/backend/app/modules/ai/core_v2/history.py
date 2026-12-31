@@ -87,10 +87,35 @@ def extract(text, latest, depth=0):
 
 
 # Reserved markup of the opt-in rolling note. Never match ordinary ST panels.
-_RECAP = re.compile(r"""<details\s+data-xm-recap=["']1["']\s*>[^<]*<summary>[^<]*</summary>[^<]{1,2048}</details>""", re.I)
+_RECAP = re.compile(r"""<details\b[^<>]*?\sdata-xm-recap\s*=\s*["']1["'][^<>]*>\s*<summary\b[^<>]*>[^<]*</summary\s*>([^<]{1,2048})</details\s*>""", re.I)
 
 
-def project(turns, clean, keep, *, lite=False, recap=False):
+# Only standalone display rows from the opted-in MOD are ephemeral. Protect
+# examples and preformatted author markup, including incomplete fences.
+_VIEW_LINE = re.compile(
+    r"(?P<example>^[ \t]*(?P<fence>\x60{3,}|~{3,})[^\n]*\n.*?(?:^[ \t]*(?P=fence)[ \t]*\r?$|\Z)"
+    r"|<(?P<tag>pre|code|textarea|template)\b[^>]*>.*?(?:</(?P=tag)\s*>|\Z))"
+    r"|^[ \t]*【视角\|[^|【】\r\n]+\|[^|【】\r\n]+】[ \t]*(?:\r?\n|$)", re.M | re.S | re.I,
+)
+
+
+def _without_view_rows(text):
+    # Even an opted-in MOD does not own the contents of an author's details.
+    protected = iter(panels(text))
+    panel = next(protected, None)
+
+    def replace(match):
+        nonlocal panel
+        while panel and panel[1] <= match.start():
+            panel = next(protected, None)
+        if match["example"] or (panel and panel[0] <= match.start()):
+            return match[0]
+        return ""
+
+    return _VIEW_LINE.sub(replace, text)
+
+
+def project(turns, clean, keep, *, lite=False, recap=False, snapshots=None, transient_view=False):
     recent = set(t.id for t in [x for x in turns if x.role != "user"][-keep:]) if keep else set()
     latest = {}
     messages = []
@@ -104,15 +129,25 @@ def project(turns, clean, keep, *, lite=False, recap=False):
         text = clean(t.raw_content or t.narrative_text or "", 1 if user else 2, depth)
         if not user:
             text = _CODE.sub("", text)
+            if lite and transient_view and t.role == "assistant" and "【视角|" in text:
+                text = _without_view_rows(text)
             if not lite:
                 text = extract(text, latest)
         scan_text = scan_copy(text) if lite and not user else text
-        if recap and not user and "data-xm-recap" in text:
-            scan_text = _RECAP.sub("", scan_text)
-            if seen_recap:
-                text = _RECAP.sub("", text)
-            elif _RECAP.search(text):
-                seen_recap = True
+        if recap and not user and "data-xm-recap" in text.lower():
+            # Only this explicit rolling-note contract means "replace". Keep
+            # unrecognised panels, nested markup and incomplete notes verbatim.
+            matches = [m for m in _RECAP.finditer(text) if m[1].strip()]
+            if matches:
+                scan_text = _RECAP.sub("", scan_text)
+                chosen = None if seen_recap else matches[-1]
+                for match in reversed(matches):
+                    if match is not chosen:
+                        text = text[:match.start()] + text[match.end():]
+                if chosen is not None:
+                    seen_recap = True
+                    if snapshots is not None:
+                        snapshots.append((t, plain(chosen[0])))
         scan.append(copy_turn(t, plain(scan_text)))
         if not user and t.id not in recent:
             text = plain(text)

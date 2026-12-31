@@ -1,0 +1,705 @@
+{
+  "title": "末班车前",
+  "version": "summer.3",
+  "theater_protocol": 2,
+  "initial_present": ["me", "xia"],
+  "rendezvous": {
+    "1": {"decision":"在车站谈去留时", "arrival":"仍在站台且末班车进站时", "farewell":"已决定同行或分别，列车即将离站时"},
+    "2": {"harbor":"重访白灯港栈桥时", "nightChoice":"相机仍能拍摄，商量最后一张照片时", "glow":"在港口看见灯塔亮起时"}
+  },
+  "outline": "离末班车还有七分钟，夏澄把拍立得递给了即将离开海岬站的你。口袋里两张相邻的车票，会让你们走向怎样的夏天？",
+  "cast": [
+    {
+      "id": "xia",
+      "name": "夏澄",
+      "en": "XIA CHENG",
+      "role": "摄影社旧友",
+      "location": "海岬站 · 1 号站台",
+      "image": "cast1",
+      "outfit": "白衬衫 · 花形发夹",
+      "mood": "给你。洗了两张，一人一张。",
+      "notes": [
+        "把刚拍的照片送给了你。"
+      ]
+    },
+    {
+      "id": "lin",
+      "name": "林栀",
+      "en": "LIN ZHI",
+      "role": "摄影社前社长",
+      "location": "青川 · 远程",
+      "image": "linzhi",
+      "outfit": "粉发 · 白裙",
+      "mood": "上次联络，还是毕业那天。",
+      "notes": [
+        "三年前，替你们按下了快门。"
+      ]
+    },
+    {
+      "id": "me",
+      "name": "你",
+      "en": "YOU",
+      "role": "故事的主角",
+      "location": "海岬站 · 1 号站台",
+      "image": "luyu",
+      "outfit": "白衬衫",
+      "mood": "在最后一班列车前，遇见了夏澄。",
+      "notes": [
+        "买下了两张相邻的车票。"
+      ]
+    }
+  ],
+  "visuals": [
+    "station",
+    "summer",
+    "go",
+    "surprise",
+    "night",
+    "cast0",
+    "cast1",
+    "cast2",
+    "alt0",
+    "alt1",
+    "alt2",
+    "looks0",
+    "looks1",
+    "looks2"
+  ],
+  "faces": [
+    "cast0",
+    "cast1",
+    "cast2",
+    "alt0",
+    "alt1",
+    "alt2",
+    "looks0",
+    "looks1",
+    "looks2"
+  ],
+  "places": [
+    "海岬站 · 1 号站台",
+    "白灯港 · 栈桥",
+    "环海线 · 07 车厢",
+    "青川 · 远程"
+  ],
+  "art_notes": {
+    "characters": "夏澄与你自小相识。林栀是摄影社前社长，人在青川，远程联系；三年前她替你们按下快门。玩家是准备离开小镇的毕业生。夏澄不曾看见你口袋里的车票，递给她或透露之前不能当成她知道的事。",
+    "visuals": "summer 海岬站夏澄递照片，station 海岬站空景，surprise 夏澄接票，go 夏澄牵手上车，night 白灯港夜景夏澄拿相机。海岬站可用 cast0 认真、cast1 温柔、cast2 惊讶、alt0 落泪、alt1 笑、alt2 掩嘴、looks0 持相机、looks1 浴衣、looks2 低头。林栀用 linzhi，玩家用 luyu。",
+    "events": "第一话 18:40 海岬站，18:47 青川末班车。玩家可探索，选择同行、告别或留下。第二话是一个月后在白灯港相见。"
+  },
+  "nodes": {
+    "start": {
+      "id": "start",
+      "who": "夏澄",
+      "words": "给你。洗了两张，一人一张。\n以后想起这里的时候，就把它翻过来看看。",
+      "bg": "summer",
+      "face": "",
+      "next": "breeze",
+      "options": [],
+      "time": "18:40",
+      "title": "倒数七分钟",
+      "episode": 1
+    },
+    "breeze": {
+      "id": "breeze",
+      "who": "旁白",
+      "words": "相纸还带着她掌心的温度。檐下的风铃响了一声，夏澄背过身，假装去看远处的海。",
+      "bg": "station",
+      "face": "",
+      "next": "turn",
+      "options": [],
+      "time": "18:40",
+      "title": "风经过站台",
+      "episode": 1
+    },
+    "turn": {
+      "id": "turn",
+      "who": "夏澄",
+      "words": "还有七分钟。要不要再看看这里？\n说不定……你还落下了什么。",
+      "bg": "station",
+      "face": "cast1",
+      "next": "search",
+      "options": [],
+      "time": "18:40",
+      "title": "七分钟",
+      "episode": 1
+    },
+    "search": {
+      "id": "search",
+      "who": "场景探索",
+      "words": "她走去站台的另一端。海风吹过空荡荡的长椅。",
+      "bg": "station",
+      "face": "",
+      "next": "ask",
+      "options": [],
+      "time": "18:42",
+      "title": "站台探索",
+      "episode": 1
+    },
+    "ask": {
+      "id": "ask",
+      "who": "夏澄",
+      "words": "要是车来了，你会回头吗？",
+      "bg": "station",
+      "face": "cast0",
+      "next": "decision",
+      "options": [],
+      "time": "18:44",
+      "title": "会回头吗",
+      "episode": 1,
+      "variants": [
+        {
+          "when": "found:old",
+          "id": "ask",
+          "who": "夏澄",
+          "words": "咦，那张照片怎么在你手上？我找了整整一个夏天。",
+          "bg": "station",
+          "face": "cast2",
+          "next": "decision",
+          "options": [],
+          "time": "18:44"
+        }
+      ]
+    },
+    "decision": {
+      "id": "decision",
+      "who": "夏澄",
+      "words": "还有什么，想在离开之前告诉我吗？",
+      "bg": "station",
+      "face": "cast0",
+      "next": "",
+      "options": [
+        [
+          "offer",
+          "把另一张车票递给她"
+        ],
+        [
+          "part",
+          "收起车票，好好告别"
+        ]
+      ],
+      "time": "18:45",
+      "title": "告别之前",
+      "episode": 1,
+      "variants": [
+        {
+          "when": "found:old",
+          "id": "decision",
+          "who": "夏澄",
+          "words": "还有什么，想在离开之前告诉我吗？",
+          "bg": "station",
+          "face": "cast0",
+          "next": "",
+          "options": [
+            [
+              "offer",
+              "把另一张车票递给她"
+            ],
+            [
+              "part",
+              "收起车票，好好告别"
+            ],
+            [
+              "old",
+              "拿出三年前的照片"
+            ]
+          ],
+          "time": "18:45"
+        }
+      ]
+    },
+    "old": {
+      "id": "old",
+      "who": "夏澄",
+      "words": "“谁先走，谁就要回来接另一个人。”\n原来……你今天是来接我的。",
+      "bg": "station",
+      "face": "alt1",
+      "next": "offer",
+      "options": [],
+      "time": "18:45",
+      "title": "照片背面的约定",
+      "episode": 1
+    },
+    "offer": {
+      "id": "offer",
+      "who": "夏澄",
+      "words": "两张？连座位都挑好了……\n那你刚刚还忍得住，一直不告诉我？",
+      "bg": "surprise",
+      "face": "",
+      "next": "arrival",
+      "options": [],
+      "time": "18:46",
+      "title": "靠窗的 07B",
+      "episode": 1
+    },
+    "part": {
+      "id": "part",
+      "who": "夏澄",
+      "words": "那就说好了。下个月的今天，我带着相机，在白灯港等你。",
+      "bg": "station",
+      "face": "alt0",
+      "next": "arrival",
+      "options": [],
+      "time": "18:46",
+      "title": "下月之约",
+      "episode": 1
+    },
+    "arrival": {
+      "id": "arrival",
+      "who": "旁白",
+      "words": "短促的汽笛声从弯道那边传来。列车停稳，车门一扇接一扇地打开。",
+      "bg": "station",
+      "face": "",
+      "next": "last",
+      "options": [],
+      "time": "18:47",
+      "title": "列车进站",
+      "episode": 1
+    },
+    "last": {
+      "id": "last",
+      "who": "夏澄",
+      "words": "等你回来，我还站在这里。记得给我拍一张车窗外的海。",
+      "bg": "station",
+      "face": "cast1",
+      "next": "farewell",
+      "options": [],
+      "time": "18:47",
+      "title": "最后的汽笛",
+      "episode": 1,
+      "variants": [
+        {
+          "when": "shared:old",
+          "id": "last",
+          "who": "夏澄",
+          "words": "这次换我牵着你走。来，别把我们的照片弄丢了。",
+          "bg": "go",
+          "face": "",
+          "next": "farewell",
+          "options": [],
+          "time": "18:47"
+        },
+        {
+          "when": "route:together",
+          "id": "last",
+          "who": "夏澄",
+          "words": "说好了，靠窗的位置归我。快走呀，还愣着干什么？",
+          "bg": "go",
+          "face": "",
+          "next": "farewell",
+          "options": [],
+          "time": "18:47"
+        }
+      ]
+    },
+    "farewell": {
+      "id": "farewell",
+      "who": "旁白",
+      "words": "车窗外，夏澄把照片举过头顶。直到最后一个弯道，邻座一直空着。",
+      "bg": "station",
+      "face": "",
+      "next": "finish",
+      "options": [],
+      "time": "18:48",
+      "title": "告别之后",
+      "episode": 1,
+      "variants": [
+        {
+          "when": "route:together",
+          "id": "farewell",
+          "title": "同车出发",
+          "who": "旁白",
+          "words": "夏澄伸出手。车门合上之前，两张相邻的车票，终于各自有了主人。",
+          "bg": "go",
+          "face": "",
+          "next": "finish",
+          "options": [],
+          "time": "18:48"
+        }
+      ]
+    },
+    "port": {
+      "id": "port",
+      "who": "旁白",
+      "words": "分开整整一个月，你又回到白灯港。夏澄真的像那天约好的那样，带着相机，等在码头。",
+      "bg": "night",
+      "face": "",
+      "next": "remember",
+      "options": [],
+      "time": "20:16",
+      "title": "海风有回信",
+      "episode": 2,
+      "variants": [
+        {
+          "when": "route:together",
+          "id": "port",
+          "who": "旁白",
+          "words": "一个月前，你把靠窗的位置让给了夏澄。一个月后，她把那趟车上的第一卷胶片带回了海边。",
+          "bg": "night",
+          "face": "",
+          "next": "remember",
+          "options": [],
+          "time": "20:16"
+        }
+      ]
+    },
+    "remember": {
+      "id": "remember",
+      "who": "夏澄",
+      "words": "你看，这次我记得带三脚架了。可别又只顾着拍我。",
+      "bg": "night",
+      "face": "",
+      "next": "harbor",
+      "options": [],
+      "time": "20:16",
+      "title": "三脚架",
+      "episode": 2,
+      "variants": [
+        {
+          "when": "shared:old",
+          "id": "remember",
+          "who": "夏澄",
+          "words": "三年前的那张照片，你还留着吗？今晚，我们拍张新的。",
+          "bg": "night",
+          "face": "",
+          "next": "harbor",
+          "options": [],
+          "time": "20:16"
+        }
+      ]
+    },
+    "harbor": {
+      "id": "harbor",
+      "who": "场景探索",
+      "words": "潮水拍着栈桥，远处有灯光闪了一下。",
+      "bg": "night",
+      "face": "",
+      "next": "nightChoice",
+      "options": [],
+      "time": "20:16",
+      "title": "栈桥探索",
+      "episode": 2
+    },
+    "nightChoice": {
+      "id": "nightChoice",
+      "who": "夏澄",
+      "words": "最后一张底片了。你想把什么留在里面？",
+      "bg": "night",
+      "face": "",
+      "next": "",
+      "options": [
+        [
+          "portrait",
+          "把我们一起拍进去"
+        ],
+        [
+          "view",
+          "拍下今晚的海"
+        ]
+      ],
+      "time": "20:16",
+      "title": "最后一张底片",
+      "episode": 2,
+      "variants": [
+        {
+          "when": "found:light",
+          "id": "nightChoice",
+          "who": "夏澄",
+          "words": "最后一张底片了。你想把什么留在里面？",
+          "bg": "night",
+          "face": "",
+          "next": "",
+          "options": [
+            [
+              "portrait",
+              "把我们一起拍进去"
+            ],
+            [
+              "view",
+              "拍下今晚的海"
+            ],
+            [
+              "signal",
+              "用灯光回答她"
+            ]
+          ],
+          "time": "20:16"
+        }
+      ]
+    },
+    "signal": {
+      "id": "signal",
+      "who": "旁白",
+      "words": "你打开手电，朝她闪了两短一长。她也举起相机。闪光灯映着她弯起来的眼睛。",
+      "bg": "night",
+      "face": "",
+      "next": "glow",
+      "options": [],
+      "time": "20:16",
+      "title": "两短一长",
+      "episode": 2
+    },
+    "portrait": {
+      "id": "portrait",
+      "who": "夏澄",
+      "words": "那你再靠近一点。取景框很小的，别让我把你拍丢了。",
+      "bg": "night",
+      "face": "",
+      "next": "glow",
+      "options": [],
+      "time": "20:16",
+      "title": "两个人的合影",
+      "episode": 2
+    },
+    "view": {
+      "id": "view",
+      "who": "夏澄",
+      "words": "只拍海？那你得帮我记着，今天站在镜头后面的，是我们两个人。",
+      "bg": "night",
+      "face": "",
+      "next": "glow",
+      "options": [],
+      "time": "20:16",
+      "title": "海的照片",
+      "episode": 2
+    },
+    "glow": {
+      "id": "glow",
+      "who": "旁白",
+      "words": "白灯港的灯塔亮了。快门响起的那一秒，浪刚好没过最下面一级石阶。",
+      "bg": "night",
+      "face": "",
+      "next": "final",
+      "options": [],
+      "time": "20:16",
+      "title": "灯塔亮起",
+      "episode": 2
+    },
+    "final": {
+      "id": "final",
+      "who": "夏澄",
+      "words": "你看，原来我们两个，真的能装进同一张照片。",
+      "bg": "night",
+      "face": "",
+      "next": "finish",
+      "options": [],
+      "time": "20:16",
+      "title": "合影与约定",
+      "episode": 2,
+      "variants": [
+        {
+          "when": "shot:signal",
+          "id": "final",
+          "who": "夏澄",
+          "words": "我在这里。以后不管隔多远，你都看得懂，对吧？",
+          "bg": "night",
+          "face": "",
+          "next": "finish",
+          "options": [],
+          "time": "20:16"
+        },
+        {
+          "when": "shot:view",
+          "id": "final",
+          "who": "夏澄",
+          "words": "洗两张吧。背后写上我们的名字，这样，也算合影了。",
+          "bg": "night",
+          "face": "",
+          "next": "finish",
+          "options": [],
+          "time": "20:16"
+        }
+      ]
+    },
+    "finish": {
+      "id": "finish",
+      "episode": 0,
+      "title": "本话结束",
+      "options": [],
+      "next": "",
+      "words": "本话结束。",
+      "bg": "station",
+      "time": "",
+      "who": "旁白",
+      "face": ""
+    }
+  },
+  "episodes": [
+    "",
+    "倒数七分钟",
+    "海风有回信"
+  ],
+  "points": [
+    [],
+    [
+      [
+        "bell",
+        0.193,
+        0.235,
+        "屋檐风铃"
+      ],
+      [
+        "old",
+        0.154,
+        0.805,
+        "木长椅"
+      ],
+      [
+        "clock",
+        0.934,
+        0.512,
+        "末班列车"
+      ]
+    ],
+    [
+      [
+        "light",
+        0.158,
+        0.395,
+        "灯塔"
+      ],
+      [
+        "sea",
+        0.355,
+        0.778,
+        "潮水"
+      ],
+      [
+        "camera",
+        0.88,
+        0.682,
+        "相机"
+      ]
+    ]
+  ],
+  "items": {
+    "photo": [
+      "海边的拍立得",
+      "photo",
+      "照片上是今天的晚霞。"
+    ],
+    "ticket": [
+      "两张相邻的车票",
+      "ticket",
+      "海岬 → 青川　18:47 开车。\n一张 07A，一张 07B。你买票时，就已经替她挑好了靠窗的位置。"
+    ],
+    "bell": [
+      "风铃上的短签",
+      "wind",
+      "褪色的蓝纸上是你的字迹。\n「明年夏天，换我在这里等你。」"
+    ],
+    "old": [
+      "三年前的照片",
+      "photo",
+      "照片从长椅的木缝里滑出来。照片里，夏澄正向镜头后的你伸手。"
+    ],
+    "clock": [
+      "最后一次停靠",
+      "clock",
+      "海岬站最后一班车，18:47 开往青川。列车在这里停靠两分钟。"
+    ],
+    "light": [
+      "灯塔的暗号",
+      "star",
+      "两短一长。小时候夏澄用手电筒给你发过这个信号，意思是「我在这里」。"
+    ],
+    "sea": [
+      "水里的星光",
+      "wave",
+      "仔细看才发现，海里最亮的一颗星，是她悄悄放在栈桥下的玻璃灯。"
+    ],
+    "camera": [
+      "相机里的空白",
+      "camera",
+      "相册的最后一格一直空着，旁边贴了张纸条。\n「这一次，我们都别站在镜头后面。」"
+    ]
+  },
+  "protected_items": {
+    "ticket": [
+      {"id": "07A", "owner": "me"},
+      {"id": "07B", "owner": "me"}
+    ]
+  },
+  "locked_terms": {
+    "bell": ["明年夏天，换我在这里等你"],
+    "light": ["两短一长", "两短，一长"],
+    "sea": ["玻璃灯"],
+    "camera": ["这一次，我们都别站在镜头后面"]
+  },
+  "reveal": {
+    "photo": {
+      "text": "给总坐在靠窗位置的人",
+      "prefix": "背面，夏澄用铅笔写着",
+      "readers": ["me", "xia"],
+      "actions": ["look"],
+      "read": ["look", "翻到照片背面"]
+    },
+    "old": {
+      "text": "谁先走，谁就要回来接另一个人",
+      "prefix": "背后写着",
+      "readers": ["me"],
+      "show_to": ["xia"],
+      "actions": ["show", "read"],
+      "read": ["read", "翻看旧照背面"]
+    }
+  },
+  "edges": [
+    {
+      "a": "me",
+      "b": "xia",
+      "label": "青梅竹马",
+      "why": "每年盛夏都在海岬站碰面的两个人。"
+    },
+    {
+      "a": "me",
+      "b": "lin",
+      "label": "失联的旧友",
+      "why": "聊天记录停在三年前的那个夏天。"
+    },
+    {
+      "a": "xia",
+      "b": "lin",
+      "label": "摄影社旧友",
+      "why": "曾在摄影社一起洗过无数卷胶片。"
+    }
+  ],
+  "next_labels": {
+    "last": {"together": "继续 · 同行", "alone": "继续 · 分别"},
+    "farewell": {"together": "继续 · 同行", "alone": "继续 · 分别"},
+    "ask": "继续剧情",
+    "nightChoice": "继续剧情"
+  },
+  "endings": {
+    "together": "相邻的座位",
+    "alone": "留空的邻座",
+    "signal": "两短，一长",
+    "view": "合影之外",
+    "portrait": "同一张照片"
+  },
+  "item_actions": {
+    "ticket": [
+      "give",
+      "递给夏澄 07B"
+    ],
+    "old": [
+      "show",
+      "给夏澄看旧照背面"
+    ],
+    "bell": [
+      "read",
+      "念出短签"
+    ],
+    "light": [
+      "flash",
+      "回应暗号"
+    ],
+    "sea": [
+      "lift",
+      "拉起玻璃灯"
+    ],
+    "camera": [
+      "shot",
+      "一起拍张合影"
+    ]
+  }
+}

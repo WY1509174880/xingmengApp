@@ -20,6 +20,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.config import get_settings
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 from app.db.types import GUID, JSONType, StringArray, VectorType
 
@@ -253,7 +254,7 @@ class StorySession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     title: Mapped[str] = mapped_column(String(120), nullable=False)
     active_branch_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), nullable=True)
     view_mode: Mapped[str] = mapped_column(String(16), default="reading", nullable=False)  # theater | reading
-    model_key: Mapped[str] = mapped_column(String(100), default="gemini-3.8-flash-1", nullable=False)
+    model_key: Mapped[str] = mapped_column(String(100), default=lambda: get_settings().default_llm_model, nullable=False)
     preflight_level: Mapped[str] = mapped_column(String(16), default="standard", nullable=False)  # off | standard | strict
     cot_strategy: Mapped[str] = mapped_column(String(16), default="coexist", nullable=False)
     cache_strategy: Mapped[str] = mapped_column(String(16), default="cost_first", nullable=False)
@@ -790,3 +791,55 @@ class UserByokConfig(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     api_key_encrypted: Mapped[str] = mapped_column(Text, default="", nullable=False)
     model_name: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     is_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+# Independent theater saves. The public player's view is projected at the API boundary.
+class TheaterVersion(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "theater_versions"
+    __table_args__ = (UniqueConstraint("work", "digest"),)
+
+    work: Mapped[str] = mapped_column(String(100))
+    digest: Mapped[str] = mapped_column(String(64))
+    manifest: Mapped[dict[str, Any]] = mapped_column(JSONType())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TheaterSession(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "theater_sessions"
+    __table_args__ = (Index("ix_theater_resume", "user_id", "work", "mode", "updated_at"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("users.id"))
+    work: Mapped[str] = mapped_column(String(100))
+    version_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("theater_versions.id"))
+    mode: Mapped[str] = mapped_column(String(12))
+    # Starting a free performance leaves the source original's cursor untouched.
+    source_turn_id: Mapped[uuid.UUID | None] = mapped_column(GUID())
+    cursor: Mapped[uuid.UUID] = mapped_column(GUID())
+    generation: Mapped[int] = mapped_column(Integer, default=0)
+    pending: Mapped[uuid.UUID | None] = mapped_column(GUID())
+    pending_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TheaterBranch(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "theater_branches"
+
+    session_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("theater_sessions.id"), index=True)
+    fork_from: Mapped[uuid.UUID | None] = mapped_column(GUID())
+    head: Mapped[uuid.UUID] = mapped_column(GUID())
+
+
+class TheaterTurn(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "theater_turns"
+    __table_args__ = (
+        UniqueConstraint("session_id", "request_id"),
+        Index("ix_theater_parent", "session_id", "parent_id"),
+    )
+
+    session_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("theater_sessions.id"))
+    branch_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("theater_branches.id"))
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("theater_turns.id"))
+    request_id: Mapped[uuid.UUID] = mapped_column(GUID())
+    action: Mapped[dict[str, Any]] = mapped_column(JSONType())
+    frame: Mapped[dict[str, Any]] = mapped_column(JSONType())
+    usage: Mapped[dict[str, Any]] = mapped_column(JSONType(), default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

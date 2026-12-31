@@ -58,14 +58,16 @@ export async function apiFetch<T = any>(path: string, opts: RequestInit & { _ret
     return apiFetch<T>(path, { ...opts, _retried: true })
   }
   if (!res.ok) {
+    let code: string | undefined
     let msg = `HTTP ${res.status}`
     try {
       const err = await res.json()
+      code = err?.error?.code
       msg = err?.error?.message || err?.detail || msg
     } catch {
       // ignore
     }
-    throw new Error(typeof msg === 'string' ? msg : JSON.stringify(msg))
+    throw Object.assign(new Error(typeof msg === 'string' ? msg : JSON.stringify(msg)), {code,status:res.status})
   }
 
   const ct = res.headers.get('content-type') || ''
@@ -137,6 +139,10 @@ export async function streamSse(
 }
 
 /* ==================== Typed API Helpers ==================== */
+export function isLiteSession(s?: { core_protocol?: number; core_lite_trial?: boolean } | null) {
+  return s?.core_protocol === 3 || !!s?.core_lite_trial
+}
+
 export const api = {
   // Health & Public Config
   ready: () => fetch(`${API_BASE}/ready`).then((r) => r.json()),
@@ -199,8 +205,8 @@ export const api = {
   // Sessions, Turns, Branches, Memory, Books, CG
   listSessions: (includeArchived = true) =>
     apiFetch<{ items: any[] }>(`/api/v1/sessions?limit=100&include_archived=${includeArchived}`),
-  createSession: (payload: { core_v2_trial?: boolean; preflight_level?: string; card_id: string; title?: string; enabled_mod_ids?: string[]; opening_payload?: Record<string,unknown>; opening_text?: string; model_key?: string }) =>
-    jsonReq<any>('/api/v1/sessions', 'POST', payload),
+  createSession: (payload: { core_protocol?: number; core_lite_trial?: boolean; core_v2_trial?: boolean; preflight_level?: string; card_id: string; title?: string; enabled_mod_ids?: string[]; opening_payload?: Record<string,unknown>; opening_text?: string; model_key?: string }) =>
+    jsonReq<any>('/api/v1/sessions', 'POST', {core_protocol: 3, ...payload}),
   getSession: (id: string) => apiFetch<any>(`/api/v1/sessions/${id}`),
   patchSession: (id: string, patch: Record<string, any>) => jsonReq<any>(`/api/v1/sessions/${id}`, 'PATCH', patch),
   deleteSession: (id: string) => jsonReq<any>(`/api/v1/sessions/${id}`, 'DELETE'),

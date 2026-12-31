@@ -38,7 +38,7 @@ from app.db.models import (
 from app.modules.ai.composer import compose_prompt
 from app.modules.ai.core_v2.context import compose as compose_v2
 from app.modules.ai.core_v2.history import parse_output
-from app.modules.ai.core_v2.protocol import generation_version, is_trial, is_lite, trial_info, require_write_access
+from app.modules.ai.core_v2.protocol import generation_version, is_trial, is_lite, regular_lite, trial_info, require_write_access
 from app.modules.ai.core_v2.lite import instructions as lite_instructions, parse_lite
 from app.modules.stories.inline import KEY as INLINE_KEY, new_flow, snapshot
 from app.modules.stories.st_state import snapshots, patch_warning
@@ -177,6 +177,7 @@ def _order_mods(mods, enabled_ids):
 
 
 class SessionCreateReq(BaseModel):
+    core_protocol: int = 1
     core_v2_trial: bool = False
     core_lite_trial: bool = False
     preflight_level: str | None = Field(default=None, pattern="^(off|standard|strict)$")
@@ -207,6 +208,7 @@ class MemorySummaryPutReq(BaseModel):
 
 class ChatStreamReq(BaseModel):
     expected_head_id: uuid.UUID | None = None
+    expected_head_revision: int | None = Field(default=None, ge=1)
     core_protocol: int = 1
     world_overlay: WorldOverlay | None = None
     card_context: str = Field(default="", max_length=64000)
@@ -218,12 +220,15 @@ class ChatStreamReq(BaseModel):
 
 
 class RewriteReq(BaseModel):
+    branch_id: uuid.UUID | None = None
     expected_revision: int | None = Field(default=None, ge=1)
     core_protocol: int = 1
     instruction: str | None = None
 
 
 class TurnPatchReq(BaseModel):
+    expected_revision: int | None = Field(default=None, ge=1)
+    branch_id: uuid.UUID | None = None
     raw_content: str | None = None
     is_bookmarked: bool | None = None
 
@@ -343,6 +348,28 @@ def _save_states(db,turn,card,parsed,memory):
                 turn_revision=turn.revision,character_name=owner,slots_json=merged,
                 source="parsed" if slots else "inferred",is_active=True))
     return warnings+patch_warning(parsed.raw_content),diffs
+
+
+def _edited_st(turn, text):
+    # Same swipe/data semantics as an edit through the Tavern bridge.
+    change = st_operations.Edit(turn=turn.id, revision=turn.revision, message=text)
+    return st_operations.prepare(turn, change)[1]
+
+
+def _generation_trace(lite, provider_cfg, usage, sess, active_mods, composed, full_raw,
+                      first_ms, upstream_start, t0, stages):
+    """One trace per committed revision, including rewrites."""
+    return dict(version=3 if lite else 2,
+                **({"stages_ms": dict(stages), "upstream_ms": provider_cfg.lite_timing,
+                    "reported_total": usage.reported_total, "reported_completion": usage.reported_completion,
+                    "reasoning_tokens": usage.reasoning_tokens} if lite else {}),
+                model=sess.model_key,upstream=provider_cfg.upstream_model,
+                first_ms=first_ms,model_ms=round((time.perf_counter()-upstream_start)*1000),
+                setup_ms=round((upstream_start-t0)*1000),input_tokens=usage.input_tokens,
+                cached_tokens=usage.cached_input_tokens,output_tokens=usage.output_tokens,
+                mods=[str(m.id) for m in active_mods if hasattr(m,"id")],
+                roles=[(m["role"],len(m["content"])) for m in composed.messages],
+                reply_chars=len(full_raw),reply_digest=hashlib.sha256(full_raw.strip().encode()).hexdigest()[:16])
 
 
 def _trace_memory(turn,composed,memory):
@@ -560,6 +587,9 @@ async def create_session(
         raise forbidden("V2 仅限已开放试演的本人角色卡")
 
     view_mode = "theater" if card.card_mode == "native_theater" else "reading"
+    # Clients advertise capability. The server chooses once, never reroutes old saves.
+    main_lite = (not trial and view_mode == "reading" and body.core_protocol == 3
+                 and get_settings().story_lite_enabled)
     sess = StorySession(
         user_id=user.id,
         card_id=card.id,
@@ -568,14 +598,16 @@ async def create_session(
         model_key=body.model_key or get_settings().default_llm_model,
         preflight_level=body.preflight_level or card.default_preflight_mode,
         cot_strategy=card.default_cot_strategy,
-        opening_payload_json={k:v for k,v in body.opening_payload.items() if not k.startswith("_stage_") and k not in {"_xm_core_v2", "_xm_core_lite"}},
+        opening_payload_json={k:v for k,v in body.opening_payload.items() if not k.startswith("_stage_") and k not in {"_xm_core_v2", "_xm_core_lite", "_xm_story_lite"}},
         enabled_mod_ids=body.enabled_mod_ids,
     )
     sess.opening_payload_json = {**sess.opening_payload_json, "_xm_play_mode": view_mode}
     db.add(sess)
     await db.flush()
 
-    if trial:
+    if main_lite:
+        sess.opening_payload_json = {**sess.opening_payload_json, "_xm_story_lite": str(sess.id)}
+    elif trial:
         sess.opening_payload_json = {**sess.opening_payload_json, "_xm_core_v2": str(sess.id)}
         if body.core_lite_trial:
             sess.opening_payload_json["_xm_core_lite"] = str(sess.id)
@@ -590,7 +622,7 @@ async def create_session(
         opening_raw = card.first_message.strip()
     initial_stage = dict((card.theater_manifest_json or {}).get("initial_stage") or {})
     if opening_raw:
-        parsed = (parse_lite if body.core_lite_trial else parse_output if trial else parse_turn_output)(opening_raw)
+        parsed = (parse_lite if is_lite(sess) else parse_output if trial else parse_turn_output)(opening_raw)
         t0 = StoryTurn(
             session_id=sess.id,
             branch_id=main_branch.id,
@@ -610,7 +642,7 @@ async def create_session(
         main_branch.turn_count = 1
 
     # Seed theater private props into L2 knowers=['player'] (Information Asymmetry)
-    for prop in ([] if body.core_lite_trial else (card.theater_manifest_json or {}).get("private_props") or []):
+    for prop in ([] if is_lite(sess) else (card.theater_manifest_json or {}).get("private_props") or []):
         if isinstance(prop, dict) and prop.get("fact_text"):
             db.add(
                 MemoryFact(
@@ -629,7 +661,7 @@ async def create_session(
             )
 
     # Seed creator-planted threads into L3 (hidden from player by default to prevent spoilers!)
-    for th in ([] if body.core_lite_trial else card.planted_threads_json or []):
+    for th in ([] if is_lite(sess) else card.planted_threads_json or []):
         if isinstance(th, dict) and th.get("one_liner"):
             db.add(
                 MemoryThread(
@@ -910,7 +942,7 @@ async def trigger_stage_action(
         ).all()
         target = body.target_character or "public"
         for f in facts:
-            if is_trial(sess):
+            if is_trial(sess) or regular_lite(sess):
                 updated_facts += int(_reveal_explicit_prop(f, body.prop_key, body.target_character))
                 continue
             if body.prop_key in (f.entities or []):
@@ -978,6 +1010,8 @@ async def chat_stream(
 
     if sess.active_branch_id != bid:
         raise st_operations.conflict()
+    if regular_lite(sess) and "expected_head_id" not in body.model_fields_set:
+        raise AppError("STALE_TURN", "请刷新并核对当前分支最后一条消息", 409)
     if (lite or sess.view_mode == "theater") and "expected_head_id" in body.model_fields_set and branch.head_turn_id != body.expected_head_id:
         raise AppError("STALE_TURN", "当前分支已有变化，请核对最新消息", 409)
 
@@ -1004,6 +1038,10 @@ async def chat_stream(
 
     chain = await get_branch_turn_chain(db, sess.id, bid)
     checkpoint("history")
+    if lite and body.expected_head_revision is not None and (
+        not chain or chain[-1].revision != body.expected_head_revision
+    ):
+        raise st_operations.conflict()
     next_idx = (chain[-1].turn_index + 1) if chain else 1
     parent_id = chain[-1].id if chain else None
     prev_stage = _stage_at(sess,branch.id,chain[-1]) if chain else {}
@@ -1230,17 +1268,8 @@ async def chat_stream(
             "memory_policy": composed.memory_policy_applied,
             "triggered_worldbooks": composed.triggered_worldbook_titles,
             **_trace_memory(asst_turn,composed,memory),
-            "pipeline":dict(version=3 if lite else 2,
-                **({"stages_ms": dict(stages), "upstream_ms": provider_cfg.lite_timing,
-                    "reported_total": usage.reported_total, "reported_completion": usage.reported_completion,
-                    "reasoning_tokens": usage.reasoning_tokens} if lite else {}),
-                model=sess.model_key,upstream=provider_cfg.upstream_model,
-                first_ms=first_ms,model_ms=round((time.perf_counter()-upstream_start)*1000),
-                setup_ms=round((upstream_start-t0)*1000),input_tokens=usage.input_tokens,
-                cached_tokens=usage.cached_input_tokens,output_tokens=usage.output_tokens,
-                mods=[str(m.id) for m in active_mods if hasattr(m,"id")],
-                roles=[(m["role"],len(m["content"])) for m in composed.messages],
-                reply_chars=len(full_raw),reply_digest=hashlib.sha256(full_raw.strip().encode()).hexdigest()[:16]),
+            "pipeline": _generation_trace(lite, provider_cfg, usage, sess, active_mods, composed,
+                                          full_raw, first_ms, upstream_start, t0, stages),
             "present_characters":list(parsed.character_slots),
             "preflight_phase": pf_res.phase,
             "preflight_mode": pf_res.mode,
@@ -1334,7 +1363,11 @@ async def rewrite_turn_stream(
     if turn is None or turn.session_id != sess.id or turn.role != "assistant":
         raise not_found("可重写的 AI 回合不存在")
 
+    if lite and body.branch_id is not None and body.branch_id != sess.active_branch_id:
+        raise st_operations.conflict()
     turn = await st_operations.writable_turn(db, sess, turn_id)
+    if regular_lite(sess) and body.expected_revision is None:
+        raise AppError("STALE_TURN", "请刷新并核对要重写的回复", 409)
     if lite and body.expected_revision is not None and turn.revision != body.expected_revision:
         raise AppError("STALE_TURN", "回复已更新，请刷新后再重写", 409)
     # Invalidate old derived memory, restore superseded facts, invalidate stale L4 summaries, & bump revision
@@ -1420,6 +1453,7 @@ async def rewrite_turn_stream(
 
     async def event_generator() -> AsyncIterator[str]:
         nonlocal flow
+        t0 = time.perf_counter()
         async with acquire_user_chat_lock(str(user.id)):
             prev_warnings = list(prior_chain[-2].consistency_warnings_json or []) if len(prior_chain) > 1 else []
             if preflight_cfg and (sess.preflight_level == "strict" or (sess.preflight_level == "standard" and prev_warnings and not trial)):
@@ -1460,6 +1494,8 @@ async def rewrite_turn_stream(
             adapter = provider_registry.get(provider_cfg.provider_type)
             raw_parts: list[str] = []
             usage = LlmUsage(input_tokens=composed.total_tokens)
+            upstream_start = time.perf_counter()
+            first_ms = None
             async for ev in _chat_events(adapter,provider_cfg,composed.messages,retry=not is_byok):
                 if ev.kind == "retry":
                     raw_parts.clear()
@@ -1467,6 +1503,8 @@ async def rewrite_turn_stream(
                     yield _sse("generation_retry", {"code": ev.error_code})
                     continue
                 if ev.kind == "text_delta":
+                    if first_ms is None and ev.text.strip():
+                        first_ms = round((time.perf_counter() - upstream_start) * 1000)
                     for part in flow.feed(ev.text) if flow else ({"delta": ev.text},):
                         raw_parts.append(part["delta"])
                         yield _sse("text_delta", part)
@@ -1487,7 +1525,9 @@ async def rewrite_turn_stream(
                 yield _sse("error",{"message":"重写未完成，已保留原文"})
                 return
             parsed = (parse_lite if lite else parse_output if trial else parse_turn_output)("".join(raw_parts))
-            turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY) and not (is_lite(sess) and k == "pipeline")},
+            st_patch = {"st": _edited_st(turn, parsed.raw_content)} if lite and (turn.inspector_json or {}).get("st") else {}
+            turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY) and not (lite and k == "pipeline")},
+                                   **st_patch,
                                    **(flow.record(turn.revision) if flow else {}),
                                    "worldbook_trace": composed.worldbook_trace, "wi_timers": composed.wi_timers,
                                    "triggered_worldbooks": composed.triggered_worldbook_titles}
@@ -1500,6 +1540,10 @@ async def rewrite_turn_stream(
                 "section_tokens":composed.section_tokens,"l1_diffs":diffs,
                 "consistency_warnings":turn.consistency_warnings_json,
                 **_trace_memory(turn,composed,memory)}
+            if lite:
+                turn.inspector_json["pipeline"] = _generation_trace(
+                    lite, provider_cfg, usage, sess, active_mods, composed, parsed.raw_content,
+                    first_ms, upstream_start, t0, {"rewrite": round((upstream_start-t0)*1000)})
             turn.raw_content = parsed.raw_content
             turn.narrative_text = parsed.narrative_text
             turn.state_block_raw = parsed.state_block_raw
@@ -1554,6 +1598,13 @@ async def patch_turn(
     if turn is None or turn.session_id != sess.id:
         raise not_found("回合不存在")
     if body.raw_content is not None:
+        if is_lite(sess):
+            await db.refresh(sess, with_for_update=True)
+            if body.branch_id is not None and body.branch_id != sess.active_branch_id:
+                raise st_operations.conflict()
+            await db.refresh(turn)
+            if (regular_lite(sess) or body.expected_revision is not None) and body.expected_revision != turn.revision:
+                raise st_operations.conflict()
         turn = await st_operations.writable_turn(db, sess, turn_id)
         await invalidate_turn_memory(db, turn.id, session_id=sess.id, branch_id=turn.branch_id,
                                      invalidate_summaries_from_turn_index=turn.turn_index)
@@ -1569,7 +1620,17 @@ async def patch_turn(
                     raise AppError("INLINE_INVALID", "请检查消息对象、素材名称或状态算式，原文已保留", 422)
                 extras = flow.record(turn.revision + 1)
         parsed = (parse_lite if is_lite(sess) else parse_output if is_trial(sess) else parse_turn_output)(content)
-        turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY) and not (is_lite(sess) and k == "pipeline")}, **extras}
+        if is_lite(sess):
+            # Keep the original request options for a later rewrite. No model,
+            # token or recall trace from an old revision describes this edit.
+            if (turn.inspector_json or {}).get("st"):
+                extras["st"] = _edited_st(turn, content)
+            turn.inspector_json = {**st_operations.edited_lite_metadata(turn), **extras}
+            turn.reasoning_content = None
+            turn.consistency_warnings_json = patch_warning(content) if turn.role == "assistant" else []
+            turn.token_count = estimate_tokens(content)
+        else:
+            turn.inspector_json = {**{k:v for k,v in (turn.inspector_json or {}).items() if k not in ("st", INLINE_KEY)}, **extras}
         turn.raw_content = parsed.raw_content
         turn.narrative_text = parsed.narrative_text
         turn.state_block_raw = parsed.state_block_raw

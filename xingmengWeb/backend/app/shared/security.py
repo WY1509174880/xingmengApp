@@ -73,7 +73,24 @@ def encrypt_secret(plaintext: str) -> str:
     return _fernet().encrypt(plaintext.encode("utf-8")).decode("ascii")
 
 
+_PROVIDER_PREFIX = "llm:v1:"
+
+
+def encrypt_provider_secret(plaintext: str) -> str:
+    """Preserve existing deployments and keep the relay key separate from app secrets."""
+    key = get_settings().llm_provider_encryption_key
+    if not plaintext or not key:
+        return encrypt_secret(plaintext)
+    return _PROVIDER_PREFIX + Fernet(key.encode("ascii")).encrypt(plaintext.encode()).decode("ascii")
+
+
 def decrypt_secret(ciphertext: str) -> str:
     if not ciphertext:
         return ""
+    if ciphertext.startswith(_PROVIDER_PREFIX):
+        key = get_settings().llm_provider_encryption_key
+        if not key:
+            raise RuntimeError("LLM_PROVIDER_ENCRYPTION_KEY is required for this provider")
+        token = ciphertext.removeprefix(_PROVIDER_PREFIX).encode("ascii")
+        return Fernet(key.encode("ascii")).decrypt(token).decode("utf-8")
     return _fernet().decrypt(ciphertext.encode("ascii")).decode("utf-8")

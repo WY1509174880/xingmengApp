@@ -280,13 +280,17 @@ export async function refreshUserAndWallet() {
   }
 }
 
+let sessionRequest = 0
 export async function refreshSessions() {
+  const account = appStore.user?.id
+  const request = ++sessionRequest
   if (!getToken()) return
+  const current = () => request === sessionRequest && !!getToken() && appStore.user?.id === account
   try {
     const r = await api.listSessions(true)
-    appStore.sessions = r.items || []
+    if (current()) appStore.sessions = r.items || []
   } catch {
-    showToast("同步失败，请重试")
+    if (current()) showToast("同步失败，请重试")
   }
 }
 

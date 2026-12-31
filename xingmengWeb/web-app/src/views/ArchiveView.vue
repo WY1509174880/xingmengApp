@@ -2,7 +2,7 @@
 import { sessionPath } from "../stores/app"
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api } from '../api/client'
+import { api, isLiteSession } from '../api/client'
 import StarMapModal from '../components/StarMapModal.vue'
 import StoryBookModal from '../components/StoryBookModal.vue'
 import { appStore, coverStyle, genreLabel, resolveCover, resolveScene, showToast } from '../stores/app'
@@ -78,7 +78,7 @@ async function loadArchive() {
     const [c, t, m, sm] = await Promise.all([
       api.getCard(s.card_id).catch(() => null),
       api.listTurns(s.id, s.active_branch_id).catch(() => ({ items: [] })),
-      s.core_lite_trial ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
+      isLiteSession(s) ? null : api.fetchMemory(s.id, s.active_branch_id).catch(() => null),
       api.fetchStarmap(s.id).catch(() => null),
     ])
     card.value = c
@@ -154,10 +154,10 @@ watch(sessionId, loadArchive)
     </section>
 
     <!-- 1:1 Web5 5-Card KPI Strip (.ar-kpi) -->
-    <section class="ar-kpi" :class="{'lite-stats':session.core_lite_trial}">
+    <section class="ar-kpi" :class="{'lite-stats':isLiteSession(session)}">
       <div class="kpi"><small>消息总数</small><b>{{ turns.length }}</b><em>其中 {{ turns.filter(t=>t.role==='assistant').length }} 条角色回复</em></div>
-      <div v-if="!session.core_lite_trial" class="kpi"><small>活跃记忆事实</small><b>{{ (memory?.l2_facts || memory?.facts || []).length }}</b><em>L2 自动抽取事实</em></div>
-      <div v-if="!session.core_lite_trial" class="kpi">
+      <div v-if="!isLiteSession(session)" class="kpi"><small>活跃记忆事实</small><b>{{ (memory?.l2_facts || memory?.facts || []).length }}</b><em>L2 自动抽取事实</em></div>
+      <div v-if="!isLiteSession(session)" class="kpi">
         <small>开放故事线索</small>
         <b>{{ openThreads.length }}</b>
         <em>{{ resolvedThreads.length ? `L3 未完伏笔 · 已回收 ${resolvedThreads.length} 条` : 'L3 未完伏笔追踪' }}</em>
@@ -174,7 +174,7 @@ watch(sessionId, loadArchive)
     <!-- 1:1 Web5 Two-Column Archive Grid (.ar-grid) -->
     <div class="ar-grid">
       <div class="ar-col">
-        <section v-if="!session.core_lite_trial" class="ar-card">
+        <section v-if="!isLiteSession(session)" class="ar-card">
           <div class="ar-h">
             <h3>阶段摘要</h3>
             <span class="ar-sub">压缩上下文 · 减少长篇失忆</span>
@@ -191,7 +191,7 @@ watch(sessionId, loadArchive)
           </div>
         </section>
 
-        <section v-if="!session.core_lite_trial" class="ar-card">
+        <section v-if="!isLiteSession(session)" class="ar-card">
           <div class="ar-h">
             <h3>伏笔收束回顾</h3>
             <span class="ar-sub">已自动回收 {{ resolvedThreads.length }} 条 · 开放中 {{ openThreads.length }} 条</span>
